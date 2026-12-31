@@ -1,0 +1,1533 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FaithRace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b1026;--navy2:#16204a;--parch:#f3e5c3;--parch2:#e8d5a8;--brown:#5a3a1c;--brown2:#3d2812;--gold:#f2c94c;--gold2:#d99a26;--ink:#2a1c0e;--red:#a03a2a;--kb:0px;--ppm:.9px;--cam:0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100dvh;overflow:hidden}
+body{margin:0;background:var(--navy);color:var(--ink);font-family:"VT323",ui-monospace,monospace;font-size:21px}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hidden{display:none!important}
+/* ===== persistent scene: never remounts, camera moves inside it ===== */
+#scene{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,#070b20 0%,#101a42 34%,#27406e 58%,#7a5a3a 82%,#2e4423 100%)}
+#skyGlow{position:absolute;left:50%;top:-32vmin;width:90vmin;height:90vmin;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,236,180,.95),rgba(255,205,90,.38) 42%,transparent 68%);opacity:calc(.35 + var(--close,0)*.65)}
+#stars{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 12% 18%,#fff8,transparent),radial-gradient(2px 2px at 78% 12%,#fff9,transparent),radial-gradient(1.5px 1.5px at 34% 30%,#fff7,transparent),radial-gradient(2px 2px at 62% 26%,#fff8,transparent),radial-gradient(1.5px 1.5px at 90% 38%,#fff6,transparent),radial-gradient(1.5px 1.5px at 6% 44%,#fff6,transparent),radial-gradient(2px 2px at 48% 8%,#fff9,transparent),radial-gradient(1.5px 1.5px at 24% 52%,#fff5,transparent)}
+.layer{position:absolute;left:-6%;right:-6%;bottom:0;pointer-events:none;will-change:transform}
+#farMtn{height:62%;opacity:.55;background:linear-gradient(#33477e,#1b2750);clip-path:polygon(0 100%,0 58%,12% 30%,24% 55%,37% 18%,50% 48%,63% 24%,76% 52%,88% 32%,100% 56%,100% 100%)}
+#midHill{height:44%;opacity:.8;background:linear-gradient(#2c4a2e,#16281a);clip-path:polygon(0 100%,0 46%,18% 30%,38% 48%,58% 26%,78% 44%,100% 30%,100% 100%)}
+#clouds{inset:-40% -6% 0;opacity:.26;background:radial-gradient(180px 44px at 18% 30%,#dfe9f7cc,transparent 70%),radial-gradient(240px 52px at 74% 22%,#dfe9f7b8,transparent 70%),radial-gradient(160px 38px at 44% 54%,#dfe9f799,transparent 70%),radial-gradient(220px 46px at 88% 64%,#dfe9f788,transparent 70%),radial-gradient(140px 34px at 10% 80%,#dfe9f777,transparent 70%)}
+#world{position:absolute;left:0;right:0;bottom:0;height:100%;will-change:transform;pointer-events:none}
+#hill{position:absolute;left:50%;bottom:calc(-2400*var(--ppm));width:min(1100px,150vw);height:calc(2450*var(--ppm));transform:translateX(-50%);background:linear-gradient(180deg,#8a9a52 0%,#5d7a3a 12%,#3c5a2c 45%,#243d1e 100%);clip-path:polygon(46% 0,54% 0,72% 26%,92% 62%,100% 100%,0 100%,8% 62%,28% 26%)}
+#trail{position:absolute;left:50%;bottom:calc(-60*var(--ppm));width:52px;height:calc(2520*var(--ppm));transform:translateX(-50%);background:repeating-linear-gradient(180deg,rgba(243,229,195,.20) 0 14px,transparent 14px 44px);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
+.zone{position:absolute;left:0;right:0;border-top:3px dashed rgba(243,229,195,.55);color:#f3e5c3;text-shadow:1px 1px 2px #000;font-size:19px;letter-spacing:.08em;padding:2px 0 0 14px}
+.stone{position:absolute;left:50%;width:96px;height:34px;transform:translate(-50%,50%);border-radius:50%;border:4px solid #3a2c1c;background:radial-gradient(60% 90% at 50% 22%,#b8a888,#7d6c52 58%,#54432e);box-shadow:0 6px 10px #0008,inset 0 -6px 0 #0005;opacity:.55}
+.stone.lit{opacity:1;background:radial-gradient(60% 90% at 50% 22%,#fff3cf,#f2c94c 58%,#b97e1e);border-color:#6b4522;box-shadow:0 6px 10px #0008,0 0 26px #f2c94caa}
+.stone.now{opacity:1;background:radial-gradient(60% 90% at 50% 22%,#fff,#ffe9a8 60%,#e8b84b);box-shadow:0 6px 10px #0008,0 0 34px #ffd76acc}
+#cross{position:absolute;left:50%;transform:translateX(-50%);filter:drop-shadow(0 0 22px rgba(255,216,110,.95))}
+#shepherd{position:absolute;left:50%;bottom:29%;width:104px;height:130px;transform:translateX(-50%);image-rendering:pixelated;filter:drop-shadow(0 8px 6px #0009);z-index:5;transition:bottom .6s ease,left .6s ease;pointer-events:none}
+body[data-state="home"] #shepherd{bottom:16%;left:16%}
+body[data-state="results"] #shepherd{bottom:58%}
+#streaks{position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 46px,rgba(255,244,200,.5) 46px 50px,transparent 50px 110px);background-size:3px 220px;background-repeat:repeat-x;background-position:8% 0;mask-image:linear-gradient(90deg,#000 0 18%,transparent 34% 66%,#000 82%)}
+body[data-state="climb"] #streaks{opacity:.85;animation:streak .5s linear infinite}
+@keyframes streak{from{background-position-y:0}to{background-position-y:220px}}
+#fogTop{position:absolute;left:-10%;right:-10%;top:-8%;height:34%;pointer-events:none;background:radial-gradient(46% 60% at 24% 34%,rgba(230,238,248,.85),transparent 72%),radial-gradient(52% 62% at 62% 22%,rgba(220,232,245,.8),transparent 74%),radial-gradient(44% 56% at 86% 44%,rgba(230,238,248,.82),transparent 72%);opacity:calc(.75 - var(--close,0)*.6)}
+#frame{position:fixed;inset:0;z-index:70;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 110px rgba(0,0,0,.62),inset 0 0 0 4px rgba(61,40,18,.8)}
+/* ===== HUD ===== */
+.plaque{position:fixed;top:14px;z-index:30;background:linear-gradient(var(--parch),var(--parch2));border:3px solid var(--brown);box-shadow:0 4px 0 var(--brown2),inset 0 0 0 2px #fff6;min-width:128px;padding:4px 14px 6px;text-align:center;color:var(--ink)}
+.plaque small{display:block;font-size:16px;letter-spacing:.22em;color:var(--red)}
+.plaque b{font-family:"Press Start 2P",monospace;font-size:17px}
+#heightPlaque{left:14px}#scorePlaque{right:14px}
+.square{position:fixed;top:92px;z-index:30;width:52px;height:52px;font-size:26px;background:linear-gradient(#8a6238,#5f3d1e);color:var(--parch);border:3px solid var(--brown2);box-shadow:0 4px 0 var(--brown2),inset 0 2px 0 #e8c18888}
+.square:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brown2)}
+#menuBtn{left:14px}#soundBtn{right:14px}
+#ruler{position:fixed;top:0;right:0;bottom:0;width:46px;z-index:20;pointer-events:none;overflow:hidden}
+#ruler::before{content:"";position:absolute;top:0;bottom:0;right:43px;width:2px;background:rgba(243,229,195,.5)}
+#rulerScale{position:absolute;inset:0;will-change:transform}
+#rulerScale span{position:absolute;right:5px;transform:translateY(-50%);font-size:17px;color:var(--parch);text-shadow:1px 1px 2px #000}
+#youMarker{position:absolute;right:0;top:64%;transform:translateY(-50%);background:var(--red);color:#fff3cf;border:2px solid var(--gold);font-size:15px;letter-spacing:.1em;padding:1px 5px;box-shadow:0 0 12px #f2c94c88}
+body[data-state="home"] .zone{opacity:.1}
+body[data-state="home"] #fogTop{opacity:.35}
+#logo,#tagline{position:relative;z-index:2}
+/* ===== parchment scrolls & bevel buttons ===== */
+.scroll{background:linear-gradient(var(--parch),var(--parch2));border:4px solid var(--brown);box-shadow:0 6px 0 var(--brown2),0 18px 34px #000a,inset 0 0 0 3px #fff5,inset 0 0 42px #b98d4d55;padding:18px 22px}
+.btn{display:block;width:100%;margin:8px 0;padding:13px 16px;background:linear-gradient(#8a6238,#5f3d1e);color:#f7e8c8;border:3px solid var(--brown2);box-shadow:0 5px 0 var(--brown2),inset 0 2px 0 #e8c18899,inset 0 -4px 0 #0006;letter-spacing:.06em;font-size:23px;text-shadow:0 1px 0 #000a}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--brown2),inset 0 2px 0 #e8c18899}
+.btn.gold{background:linear-gradient(#ffe08a,#f2c94c 48%,#d99a26);color:var(--brown2);text-shadow:0 1px 0 #fff3cf;border-color:#4a2c14;font-family:"Press Start 2P",monospace;font-size:16px;padding:19px 12px;letter-spacing:.02em}
+.btn.ghost{background:linear-gradient(var(--parch),var(--parch2));color:var(--brown2);text-shadow:none}
+.btn:disabled{opacity:.55;cursor:default}
+/* ===== home ===== */
+#home{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:96px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));overflow-y:auto}
+#logo{font-family:"Press Start 2P",monospace;font-size:clamp(30px,7.2vw,58px);line-height:1.25;color:var(--gold);text-align:center;text-shadow:4px 4px 0 var(--brown2),0 0 34px #f2c94c66;margin:0}
+#logo span{color:#f7e8c8}
+#tagline{color:#f3e5c3;text-shadow:1px 1px 3px #000;font-size:23px;letter-spacing:.14em;margin:10px 0 16px;text-align:center}
+#homeCol{width:min(520px,94vw)}
+#rules{text-align:center;font-size:22px;line-height:1.3}
+#rules p{margin:5px 0}
+#rules .ref{color:var(--red)}
+#homeMeta{text-align:center;color:#f3e5c3;text-shadow:1px 1px 3px #000;font-size:19px;margin-top:12px}
+/* ===== game slots ===== */
+#promptCard{position:fixed;z-index:15;top:11%;left:50%;transform:translateX(-50%);width:min(680px,92vw);max-height:38dvh;overflow-y:auto;text-align:center}
+#qMeta{color:var(--red);letter-spacing:.18em;font-size:18px;margin:0}
+#qText{font-size:clamp(27px,4.4vw,38px);line-height:1.22;margin:8px 34px 4px}
+#qRef{color:#6b4a2a;font-size:19px;margin:0}
+#timerRing{position:absolute;top:10px;right:12px;width:54px;height:54px}
+#timerRing circle{fill:none;stroke-width:6}
+#timerBg{stroke:#c9b183}#timerArc{stroke:var(--red);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}
+#timerNum{position:absolute;inset:0;display:grid;place-items:center;font-size:21px}
+#countBig{position:fixed;z-index:16;left:50%;top:46%;transform:translate(-50%,-50%);font-family:"Press Start 2P",monospace;font-size:clamp(64px,16vw,120px);color:var(--gold);text-shadow:6px 6px 0 var(--brown2),0 0 44px #f2c94caa}
+#dock{position:fixed;z-index:15;left:50%;transform:translateX(-50%);bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + var(--kb));width:min(760px,60vw)}
+#dockInner{display:flex;gap:10px;align-items:stretch}
+#ans{flex:1;min-width:0;font:inherit;font-size:26px;padding:12px 16px;background:#fff8e6;color:var(--ink);border:3px solid var(--brown);box-shadow:inset 0 3px 0 #0002;caret-color:var(--red)}
+#submitBtn{flex:none;width:74px;font-size:32px;background:linear-gradient(#ffe08a,#f2c94c 48%,#d99a26);color:var(--brown2);border:3px solid #4a2c14;box-shadow:0 5px 0 #4a2c14,inset 0 2px 0 #fff8}
+#submitBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #4a2c14}
+#skipBtn{flex:none;padding:0 18px;background:linear-gradient(#8a6238,#5f3d1e);color:#f7e8c8;border:3px solid var(--brown2);box-shadow:0 5px 0 var(--brown2);font-size:21px;letter-spacing:.08em}
+#matchPanel{margin-bottom:10px;text-align:center}
+#matchPanel p{margin:2px 0 8px;font-size:23px}
+#matchPanel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#matchPanel .btn{width:auto;margin:0;padding:8px 18px}
+#answerPlaque{position:fixed;z-index:15;top:13%;left:50%;transform:translateX(-50%);width:min(560px,92vw);text-align:center}
+#answerPlaque small{display:block;letter-spacing:.24em;color:var(--red);font-size:17px}
+#answerPlaque b{font-size:clamp(30px,6vw,44px);line-height:1.15}
+#tapSkip{position:fixed;z-index:15;left:50%;transform:translateX(-50%);bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));color:#f3e5c3;text-shadow:1px 1px 3px #000;letter-spacing:.2em;font-size:19px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+#feedbackCard{position:fixed;z-index:15;top:9%;left:50%;transform:translateX(-50%);width:min(640px,92vw);max-height:62dvh;overflow-y:auto;text-align:center}
+#emblem{font-size:42px;line-height:1;color:var(--gold2);text-shadow:2px 2px 0 var(--brown2)}
+#tierPlaque{display:inline-block;margin:8px 0 2px;padding:3px 20px;border:3px solid var(--brown);background:linear-gradient(#ffe08a,#f2c94c);font-family:"Press Start 2P",monospace;font-size:14px;color:var(--brown2);box-shadow:0 4px 0 var(--brown2)}
+#pointsLine{font-size:27px;margin:6px 0 0}
+#rarityLine{color:var(--red);letter-spacing:.14em;margin:0;font-size:19px}
+#explain{font-size:23px;line-height:1.35;margin:10px 0 4px}
+#explainRef{color:#6b4a2a;margin:0 0 6px}
+.followup{border-top:2px dashed #c9b183;margin-top:12px;padding-top:10px;text-align:left}
+.followup p{margin:4px 0}
+.choice{text-align:left;font-size:21px;padding:9px 14px}
+#advanceDock{position:fixed;z-index:15;left:50%;transform:translateX(-50%);bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(520px,92vw)}
+/* ===== results ===== */
+#results{position:fixed;inset:0;z-index:12;overflow-y:auto;padding:110px 16px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;justify-content:center;align-items:flex-start}
+#resultsCol{width:min(640px,96vw);text-align:center}
+#results h2{font-family:"Press Start 2P",monospace;font-size:clamp(19px,4.6vw,27px);color:var(--brown2);line-height:1.5;margin:4px 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin:12px 0}
+.tile{aspect-ratio:.82;border:3px solid var(--brown2);display:grid;place-items:center;font-size:24px;box-shadow:0 4px 0 var(--brown2)}
+.tile.t0{background:linear-gradient(#a89d8c,#7d7466);color:#f3e5c3}.tile.t1{background:linear-gradient(#dfe9f2,#aebfca)}
+.tile.t2{background:linear-gradient(#ffe08a,#f2c94c)}.tile.t3{background:linear-gradient(#fff3cf,#ffd76a);box-shadow:0 4px 0 var(--brown2),0 0 18px #f2c94c}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.stat{border:3px solid var(--brown);background:#fff8e6;padding:8px 2px}
+.stat small{display:block;letter-spacing:.16em;color:var(--red);font-size:15px}
+.stat b{font-size:27px}
+#nextCountdown{color:#6b4a2a;margin:10px 0 2px}
+.review{text-align:left;margin-top:14px}
+.review div{border-bottom:2px dashed #c9b183;padding:8px 2px;line-height:1.3}
+.review .ref{color:var(--red)}
+/* ===== menu + destination modals ===== */
+#scrim{position:fixed;inset:0;z-index:40;background:rgba(5,8,24,.66)}
+.modal{position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;background:linear-gradient(var(--parch),var(--parch2));border:4px solid var(--brown);box-shadow:0 8px 0 var(--brown2),0 26px 60px #000c,inset 0 0 0 3px #fff5}
+#menuModal{width:min(560px,46vw);height:min(92dvh,820px)}
+#panelModal{width:min(680px,94vw);height:min(92dvh,860px)}
+.modalHead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:3px solid var(--brown);background:#00000010}
+.modalHead h2{margin:0;font-family:"Press Start 2P",monospace;font-size:16px;color:var(--brown2);line-height:1.5}
+.closeBtn{flex:none;width:48px;height:48px;font-size:24px;background:linear-gradient(#8a6238,#5f3d1e);color:#f7e8c8;border:3px solid var(--brown2);box-shadow:0 4px 0 var(--brown2)}
+.modalBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 18px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.modalFoot{flex:none;padding:10px 18px;border-top:3px solid var(--brown);text-align:center;color:#6b4a2a}
+.modalBody .btn{text-align:left}
+.modalBody p{line-height:1.4;margin:9px 0}
+.modalBody h3{color:var(--red);letter-spacing:.1em;margin:18px 0 6px;font-size:24px}
+.modalBody blockquote{margin:12px 0;padding:14px;background:#fff8e6;border:2px solid var(--gold2);font-size:25px;line-height:1.4;text-align:center}
+.modalBody blockquote cite{display:block;color:var(--red);font-size:20px;margin-top:6px;font-style:normal}
+.modalBody textarea,.modalBody input[type=text]{width:100%;font:inherit;font-size:22px;padding:10px;background:#fff8e6;border:3px solid var(--brown);color:var(--ink)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.swatch{width:auto;margin:0;padding:8px 14px;font-size:20px}
+.swatch[aria-pressed="true"]{outline:3px solid var(--red)}
+.swatch .chip{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid var(--brown2);vertical-align:-4px;margin-right:7px}
+#previewTraveler{display:block;margin:6px auto;width:150px;height:188px;image-rendering:pixelated}
+.levelRow{border:3px solid var(--brown);background:#fff8e6;padding:10px 14px;margin:9px 0;position:relative;overflow:hidden}
+.levelRow.locked{color:#5d6b74}
+.levelRow .fog{position:absolute;inset:0;background:radial-gradient(50% 70% at 30% 40%,rgba(238,244,249,.92),transparent 75%),radial-gradient(50% 70% at 72% 60%,rgba(230,238,245,.9),transparent 75%);pointer-events:none}
+.bar{height:14px;border:2px solid var(--brown);background:var(--parch);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--gold) 0 10px,var(--gold2) 10px 20px)}
+#toast{position:fixed;z-index:80;left:50%;transform:translateX(-50%);bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(520px,92vw);text-align:center;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.on{opacity:1}
+/* ===== computer / wide screens: same stage, scaled to fill the frame ===== */
+@media(min-width:701px){
+body{font-size:24px}
+#scene{width:100vw;height:100dvh}
+#home,#results{width:100vw}
+/* scenery fills the flanks instead of leaving empty navy */
+#skyGlow{width:118vmin;height:118vmin;top:-40vmin}
+#stars{background-image:radial-gradient(2.5px 2.5px at 6% 14%,#fff9,transparent),radial-gradient(2px 2px at 16% 34%,#fff7,transparent),radial-gradient(3px 3px at 26% 10%,#fff9,transparent),radial-gradient(2px 2px at 38% 24%,#fff8,transparent),radial-gradient(2.5px 2.5px at 47% 6%,#fff9,transparent),radial-gradient(2px 2px at 57% 18%,#fff7,transparent),radial-gradient(3px 3px at 68% 9%,#fff9,transparent),radial-gradient(2px 2px at 76% 30%,#fff8,transparent),radial-gradient(2.5px 2.5px at 86% 13%,#fff9,transparent),radial-gradient(2px 2px at 94% 36%,#fff7,transparent),radial-gradient(1.5px 1.5px at 11% 52%,#fff6,transparent),radial-gradient(1.5px 1.5px at 89% 56%,#fff6,transparent),radial-gradient(2px 2px at 33% 42%,#fff6,transparent),radial-gradient(2px 2px at 63% 40%,#fff6,transparent)}
+#farMtn{height:68%;clip-path:polygon(0 100%,0 52%,6% 34%,13% 55%,20% 26%,28% 50%,36% 16%,44% 44%,52% 22%,60% 48%,68% 18%,76% 46%,84% 28%,91% 52%,96% 36%,100% 50%,100% 100%)}
+#midHill{height:48%;clip-path:polygon(0 100%,0 42%,9% 28%,18% 44%,27% 24%,37% 42%,47% 26%,57% 44%,67% 22%,77% 40%,87% 26%,94% 38%,100% 28%,100% 100%)}
+#clouds{opacity:.32;background:radial-gradient(300px 62px at 10% 26%,#dfe9f7cc,transparent 70%),radial-gradient(360px 72px at 88% 20%,#dfe9f7b8,transparent 70%),radial-gradient(260px 54px at 30% 48%,#dfe9f799,transparent 70%),radial-gradient(320px 64px at 70% 56%,#dfe9f788,transparent 70%),radial-gradient(240px 48px at 6% 72%,#dfe9f777,transparent 70%),radial-gradient(280px 56px at 94% 78%,#dfe9f777,transparent 70%),radial-gradient(200px 42px at 50% 34%,#dfe9f766,transparent 70%)}
+#hill{width:min(2100px,150vw)}
+#trail{width:74px}
+.zone{font-size:23px;padding:4px 0 0 30px}
+.stone{width:132px;height:46px;border-width:5px}
+#cross{width:106px;height:169px}
+#shepherd{width:clamp(150px,15vw,224px);height:auto;bottom:27%}
+body[data-state="home"] #shepherd{left:max(66px,7%);bottom:3%;width:clamp(108px,12vw,176px);z-index:12}
+body[data-state="home"] .stone{opacity:.22}
+body[data-state="results"] #shepherd{bottom:56%}
+#fogTop{height:38%}
+#frame{box-shadow:inset 0 0 170px rgba(0,0,0,.62),inset 0 0 0 5px rgba(61,40,18,.8)}
+/* HUD grows with the frame */
+.plaque{top:20px;min-width:176px;padding:7px 20px 9px}
+.plaque small{font-size:19px}
+.plaque b{font-size:22px}
+#heightPlaque{left:22px}#scorePlaque{right:22px}
+.square{top:118px;width:64px;height:64px;font-size:32px}
+#menuBtn{left:22px}#soundBtn{right:104px}
+#ruler{width:60px}
+#ruler::before{right:56px}
+#rulerScale span{right:8px;font-size:20px}
+#youMarker{font-size:18px;padding:2px 7px}
+/* parchment + buttons */
+.scroll{padding:24px 30px;border-width:5px}
+.btn{margin:10px 0;padding:16px 20px;font-size:27px}
+.btn.gold{font-size:19px;padding:23px 14px}
+/* home column uses the width */
+#home{padding:118px 24px 30px}
+#logo{font-size:clamp(52px,7vw,104px)}
+#tagline{font-size:28px;margin:14px 0 22px}
+#homeCol{width:min(1120px,88vw)}
+#rules{font-size:26px;line-height:1.35}
+#homeMeta{font-size:22px;margin-top:16px}
+/* game slots */
+#promptCard{top:clamp(168px,17dvh,220px);width:min(1260px,90vw);max-height:36dvh}
+#qMeta{font-size:21px}
+#qText{font-size:clamp(36px,3.6vw,54px);margin:10px 52px 6px}
+#qRef{font-size:22px}
+#timerRing{width:70px;height:70px;top:14px;right:16px}
+#timerRing svg{width:70px;height:70px}
+#timerNum{font-size:27px}
+#countBig{font-size:clamp(110px,11vw,168px)}
+#dock{width:min(1300px,92vw);bottom:calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + var(--kb))}
+#dockInner{gap:14px}
+#ans{font-size:31px;padding:16px 22px}
+#submitBtn{width:96px;font-size:40px}
+#skipBtn{padding:0 26px;font-size:25px}
+#matchPanel p{font-size:27px}
+#matchPanel .btn{padding:11px 24px}
+#answerPlaque{top:clamp(168px,17dvh,220px);width:min(1000px,84vw)}
+#answerPlaque small{font-size:20px}
+#answerPlaque b{font-size:clamp(42px,4vw,58px)}
+#tapSkip{font-size:23px;bottom:38px}
+#feedbackCard{top:clamp(150px,15dvh,200px);width:min(1180px,88vw);max-height:min(68dvh,calc(100dvh - 300px))}
+#emblem{font-size:54px}
+#tierPlaque{font-size:17px;padding:5px 26px}
+#pointsLine{font-size:33px}
+#rarityLine{font-size:22px}
+#explain{font-size:27px}
+#explainRef{font-size:22px}
+.choice{font-size:25px;padding:12px 18px}
+#advanceDock{width:min(900px,76vw);bottom:calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* results + modals */
+#results{padding:196px 24px 40px}
+#resultsCol{width:min(1120px,88vw)}
+#results h2{font-size:clamp(24px,2.4vw,34px)}
+.tiles{gap:10px;margin:16px 0}
+.tile{font-size:32px}
+.stats{gap:12px;margin:16px 0}
+.stat{padding:12px 4px}
+.stat small{font-size:18px}
+.stat b{font-size:34px}
+#nextCountdown{font-size:23px}
+.review div{font-size:23px;padding:10px 2px}
+#menuModal{width:min(840px,82vw);height:min(92dvh,900px)}
+#panelModal{width:min(1120px,90vw);height:min(92dvh,940px)}
+.modalHead{padding:18px 24px}
+.modalHead h2{font-size:20px}
+.closeBtn{width:56px;height:56px;font-size:28px}
+.modalBody{padding:18px 26px 26px}
+.modalBody p{font-size:24px}
+.modalBody h3{font-size:28px}
+.modalBody blockquote{font-size:30px;padding:18px}
+.modalBody textarea,.modalBody input[type=text]{font-size:26px;padding:13px}
+.swatch{font-size:24px;padding:10px 18px}
+#previewTraveler{width:190px;height:238px}
+.levelRow{padding:14px 18px;font-size:24px}
+#toast{width:min(900px,80vw);font-size:24px}
+}
+@media(min-width:701px) and (max-height:780px){
+#home{padding-top:96px;justify-content:flex-start}
+#logo{font-size:54px}
+#tagline{font-size:23px;margin:8px 0 12px}
+#rules{font-size:22px;padding:16px 22px}
+.btn{padding:12px 18px;margin:8px 0;font-size:24px}
+.btn.gold{padding:18px 12px;font-size:17px}
+#promptCard{top:clamp(168px,22dvh,220px)}
+#feedbackCard{top:clamp(150px,20dvh,200px);max-height:calc(100dvh - 300px)}
+}
+@media(max-width:700px){
+#dock{width:92vw}
+#menuModal{width:92vw}
+.plaque{min-width:104px;padding:3px 8px 5px}.plaque b{font-size:13px}
+.square{top:84px;width:48px;height:48px}
+#promptCard{top:15%}
+#qText{margin:8px 26px 4px}
+body[data-state="home"] #shepherd{left:14%;bottom:11%;width:78px;height:98px}
+#shepherd{width:88px;height:110px;bottom:31%}
+.stats{grid-template-columns:repeat(2,1fr)}
+#home{justify-content:flex-start;padding-top:104px;padding-right:58px;padding-left:14px}
+#logo{background:rgba(7,11,32,.45);padding:8px 10px;box-shadow:0 0 0 3px rgba(242,201,76,.25)}
+body[data-state="home"] #shepherd{left:11%;bottom:3%;width:64px;height:80px}
+#logo{font-size:32px}#tagline{font-size:19px;margin:6px 0 10px}
+#rules{font-size:19px;padding:12px 14px}#rules p{margin:3px 0}
+#homeCol .btn{padding:10px 12px;margin:6px 0;font-size:20px}
+#homeCol .btn.gold{padding:15px 8px;font-size:14px}
+#homeMeta{font-size:16px;margin-top:8px;padding-left:66px;text-align:left}
+#homeCol{width:100%}
+#home{align-items:stretch}
+#logo,#tagline{align-self:center}
+#tagline{background:rgba(7,11,32,.45);padding:3px 8px}
+body[data-state="home"] .stone{opacity:.18}
+body[data-state="home"] #shepherd{left:9%;width:56px;height:70px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head>
+<body data-state="home">
+<div id="scene" aria-hidden="true">
+<div id="skyGlow"></div><div id="stars"></div>
+<div class="layer" id="farMtn"></div><div class="layer" id="clouds"></div><div class="layer" id="midHill"></div>
+<div id="world"><div id="hill"></div><div id="trail"></div><div id="zones"></div><div id="stones"></div>
+<svg id="cross" width="74" height="118" viewBox="0 0 74 118"><rect x="30" y="0" width="14" height="118" fill="#4a2c14"/><rect x="4" y="30" width="66" height="13" fill="#5a3a1c"/></svg></div>
+<div id="fogTop"></div><div id="streaks"></div>
+<canvas id="shepherd" width="192" height="240"></canvas>
+</div>
+<div id="ruler" aria-hidden="true"><div id="rulerScale"></div><div id="youMarker">YOU ▸</div></div>
+<div class="plaque" id="heightPlaque"><small>HEIGHT</small><b id="heightVal">0m</b></div>
+<div class="plaque" id="scorePlaque"><small>SCORE</small><b id="scoreVal">0</b></div>
+<button class="square" id="menuBtn" aria-label="Open menu">☰</button>
+<button class="square" id="soundBtn" aria-label="Toggle sound">♪</button>
+
+<main id="home">
+<h1 id="logo">FAITH<span>RACE</span></h1>
+<p id="tagline">✞ CLIMB TOWARD THE CROSS ✞</p>
+<div id="homeCol">
+<div class="scroll" id="rules">
+<p>Seven questions. One ascent.</p>
+<p>Name what Scripture names — rarer answers climb higher.</p>
+<p class="ref">“…the word of his grace, which is able to build you up.” · Acts 20:32</p>
+</div>
+<button class="btn gold" id="playBtn">BEGIN THE ASCENT</button>
+<button class="btn" id="practiceBtn">PRACTICE ASCENT</button>
+<button class="btn" id="studyBtn">STUDY DOORWAY</button>
+<button class="btn" id="mapBtn">BIBLE MAP KEY</button>
+<p id="homeMeta"></p>
+</div>
+</main>
+
+<section id="promptCard" class="scroll hidden" aria-live="polite">
+<div id="timerRing"><svg width="54" height="54" viewBox="0 0 54 54"><circle id="timerBg" cx="27" cy="27" r="22"></circle><circle id="timerArc" cx="27" cy="27" r="22"></circle></svg><span id="timerNum">25</span></div>
+<p id="qMeta"></p><h2 id="qText"></h2><p id="qRef"></p>
+</section>
+<div id="countBig" class="hidden" aria-live="assertive">3</div>
+<div id="dock" class="hidden">
+<div id="matchPanel" class="scroll hidden"></div>
+<form id="dockInner">
+<input id="ans" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Type your answer…" aria-label="Your answer">
+<button id="skipBtn" type="button">SKIP</button>
+<button id="submitBtn" type="submit" aria-label="Submit answer">▲</button>
+</form>
+</div>
+<div id="answerPlaque" class="scroll hidden"><small>YOUR ANSWER</small><b id="answerText"></b></div>
+<div id="tapSkip" class="hidden">TAP TO SKIP ▸▸</div>
+<section id="feedbackCard" class="scroll hidden" aria-live="polite">
+<div id="emblem">✞</div>
+<div><span id="tierPlaque"></span></div>
+<p id="pointsLine"></p><p id="rarityLine"></p>
+<p id="explain"></p><p id="explainRef"></p>
+<div id="followupHost"></div>
+</section>
+<div id="advanceDock" class="hidden"><button class="btn gold" id="advanceBtn">ADVANCE ▲</button></div>
+
+<section id="results" class="hidden"><div id="resultsCol" class="scroll">
+<h2 id="resultsTitle">THE ASCENT IS COMPLETE</h2>
+<div class="tiles" id="resultTiles"></div>
+<div class="stats" id="resultStats"></div>
+<p id="nextCountdown"></p>
+<button class="btn gold" id="shareBtn">SHARE THE CLIMB</button>
+<button class="btn" id="againBtn">PRACTICE AGAIN</button>
+<button class="btn ghost" id="homeBtn">HOME</button>
+<div class="review" id="reviewList"></div>
+</div></section>
+
+<div id="scrim" class="hidden"></div>
+<nav id="menuModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Menu">
+<div class="modalHead"><h2>✞ FAITHRACE</h2><button class="closeBtn" data-close aria-label="Close menu">✕</button></div>
+<div class="modalBody" id="menuList"></div>
+<div class="modalFoot">“…able to build you up.” · Acts 20:32</div>
+</nav>
+<section id="panelModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Panel">
+<div class="modalHead"><h2 id="panelTitle"></h2><button class="closeBtn" data-close aria-label="Close panel">✕</button></div>
+<div class="modalBody" id="panelBody"></div>
+</section>
+<div id="toast" class="scroll" role="status" aria-live="polite"></div>
+<div id="frame" aria-hidden="true"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const memoryStore=new Map();
+const store={
+get(k){try{const v=localStorage.getItem(k);if(v!==null){memoryStore.set(k,v);return v}}catch(e){}
+return memoryStore.has(k)?memoryStore.get(k):null},
+set(k,v){memoryStore.set(k,v);try{localStorage.setItem(k,v);return true}catch(e){return false}},
+remove(k){memoryStore.delete(k);try{localStorage.removeItem(k)}catch(e){}}};
+function readJSON(k){const raw=store.get(k);if(raw===null)return{missing:true,value:null,raw};
+try{return{value:JSON.parse(raw),raw}}catch(e){return{invalid:true,value:null,raw}}}
+function quarantine(k,raw){if(raw!=null)store.set(k+':quarantine',String(raw))}
+function allKeys(){const s=new Set(memoryStore.keys());
+try{for(let i=0;i<localStorage.length;i++)s.add(localStorage.key(i))}catch(e){}
+return[...s].filter(Boolean)}
+function localDateKey(d=new Date()){return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function isDateKey(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)}
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');
+clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),4200)}
+function el(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
+const LEVEL_THRESHOLDS=[0,20,45,75,110,150,195,245],STUDY_DAY_LIGHT=5,MAP_LIGHT_KEY='faithrace:mapLight';
+function loadStudyDays(){const p=readJSON('faithrace:days');
+return Array.isArray(p.value)?p.value.filter(isDateKey):[]}
+function levelIndexFor(total){let i=0;LEVEL_THRESHOLDS.forEach((t,j)=>{if(total>=t)i=j});return i}
+function loadMapLight(){const p=readJSON(MAP_LIGHT_KEY);
+if(p.value&&Number.isFinite(p.value.total)&&p.value.total>=0)return Math.floor(p.value.total);
+let total=loadStudyDays().length*STUDY_DAY_LIGHT;
+allKeys().forEach(k=>{const m=k.match(/^faithrace:daily:(\d{4}-\d{2}-\d{2})$/);
+if(m){const s=loadDaily(m[1]);if(s)total+=s.light}});
+store.set(MAP_LIGHT_KEY,JSON.stringify({version:1,total,migrated:true}));return total}
+function creditMapLight(amount){if(!amount||amount<=0)return loadMapLight();
+const after=loadMapLight()+amount;
+store.set(MAP_LIGHT_KEY,JSON.stringify({version:1,total:after}));return after}
+const QUESTION_BANK=[
+/* ---- Old Testament ---- */
+{id:'pentateuch',testament:'OT',category:'Books',prompt:'Name a book of the Pentateuch.',reference:'Genesis–Deuteronomy',explanation:'The first five books of the Bible, also called the Torah.',answers:{1:['Genesis','Exodus'],2:['Leviticus','Numbers'],3:['Deuteronomy']}},
+{id:'prophets',testament:'OT',category:'People',prompt:'Name a prophet in the Old Testament.',reference:'Exodus 15:20 · Judges 4:4 · 1 Samuel 3:20 · 2 Samuel 7:2 · 24:11 · 1 Kings 11:29 · 17–22 · 2 Kings 2 · 22:14 · Isaiah–Malachi · Matthew 24:15',explanation:'God spoke through His prophets, women and men, across the centuries.',answers:{1:['Isaiah','Jeremiah','Daniel','Elijah'],2:['Ezekiel','Elisha','Samuel','Jonah','Deborah'],3:['Hosea','Joel','Amos','Obadiah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Nathan','Huldah','Miriam','Gad','Micaiah','Ahijah']}},
+{id:'ot-books',testament:'OT',category:'Books',prompt:'Name a book of the Old Testament.',reference:'Genesis–Malachi',explanation:'Thirty-nine books, from creation to the last prophet before Christ.',answers:{1:['Genesis','Exodus','Psalms','Proverbs','Isaiah','Daniel'],2:['Joshua','Judges','Ruth','Esther','Job','Ecclesiastes',['Song of Songs','Song of Solomon','Canticles'],'Jeremiah','Ezekiel',['1 Samuel','First Samuel','Samuel'],['1 Kings','First Kings','Kings']],3:['Leviticus','Numbers','Deuteronomy',['2 Samuel','Second Samuel'],['2 Kings','Second Kings'],['1 Chronicles','First Chronicles','Chronicles'],['2 Chronicles','Second Chronicles'],'Ezra','Nehemiah','Lamentations','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi']}},
+{id:'minor-prophets',testament:'OT',category:'Books',prompt:'Name one of the twelve Minor Prophets.',reference:'Hosea–Malachi',explanation:'"Minor" means shorter books, not lesser importance.',answers:{1:['Jonah','Hosea','Joel','Amos'],2:['Micah','Malachi','Zechariah','Haggai'],3:['Obadiah','Nahum','Habakkuk','Zephaniah']}},
+{id:'jacob-sons',testament:'OT',category:'People',prompt:"Name one of Jacob's twelve sons.",reference:'Genesis 29:31–30:24 · 35:16–26',explanation:'From these twelve sons came the tribes of Israel.',answers:{1:['Judah','Joseph','Benjamin','Levi'],2:['Reuben','Simeon','Dan','Gad'],3:[['Naphtali','Nephthali','Nephtali'],'Asher',['Issachar','Isachar'],['Zebulun','Zabulon','Zebulon']]}},
+{id:'judges',testament:'OT',category:'People',prompt:'Name a judge of Israel in the book of Judges.',reference:'Judges 3–16',explanation:'God raised up deliverers for Israel again and again.',answers:{1:['Samson','Gideon','Deborah'],2:['Jephthah','Ehud','Othniel'],3:['Shamgar','Tola','Jair','Ibzan','Elon','Abdon']}},
+{id:'kings',testament:'OT',category:'People',prompt:'Name a king or queen of Israel or Judah.',reference:'1 Samuel–2 Chronicles',explanation:'First one united kingdom, then Israel in the north and Judah in the south.',answers:{1:['David','Solomon','Saul','Hezekiah','Josiah'],2:['Ahab','Jehoshaphat','Asa',['Uzziah','Azariah'],'Rehoboam','Jeroboam'],3:['Omri','Jehu','Manasseh','Zedekiah','Jehoiakim','Jehoiachin','Athaliah','Jezebel','Ahaz','Jotham','Joash','Amaziah']}},
+{id:'ot-women',testament:'OT',category:'People',prompt:'Name a woman in the Old Testament.',reference:'Genesis–Esther',explanation:'Women carry the story of promise at every turn.',answers:{1:['Eve','Sarah','Rebekah','Rachel','Ruth','Esther','Hannah'],2:['Leah','Miriam','Deborah','Abigail','Bathsheba','Rahab','Naomi'],3:['Hagar','Tamar','Dinah','Zipporah','Jochebed','Huldah','Jael','Delilah','Vashti','Orpah','Michal']}},
+{id:'exodus-people',testament:'OT',category:'People',prompt:'Name a person in the book of Exodus.',reference:'Exodus 1–40',explanation:'God delivers Israel from slavery and dwells among them.',answers:{1:['Moses','Aaron','Miriam','Joshua'],2:['Pharaoh','Jethro','Zipporah','Bezalel'],3:['Shiphrah','Puah','Hur','Oholiab','Nadab','Abihu','Eleazar','Ithamar','Gershom','Eliezer','Amram','Jochebed']}},
+{id:'plagues',testament:'OT',category:'Events',prompt:'Name one of the ten plagues of Egypt.',reference:'Exodus 7–12',explanation:'Sign after sign, until Pharaoh let God\'s people go.',answers:{1:['blood','frogs','hail','locusts','darkness',['death of the firstborn','death of firstborn','firstborn','tenth plague']],2:['boils','flies'],3:[['gnats','lice'],['livestock pestilence','pestilence on livestock','disease on livestock','livestock disease','murrain']]}},
+{id:'ten-commandments',testament:'OT',category:'Law',prompt:'Name one of the Ten Commandments.',reference:'Exodus 20:1–17 · Deuteronomy 5:6–21',explanation:'God\'s covenant words for His redeemed people.',answers:{1:[['no other gods','you shall have no other gods','no gods before me'],['do not murder','you shall not murder','do not kill','you shall not kill'],['do not steal','you shall not steal'],['honor your father and mother','honour your father and mother','honor your parents']],2:[['remember the Sabbath','keep the Sabbath','Sabbath'],['do not commit adultery','you shall not commit adultery','no adultery'],['do not bear false witness','no false witness','do not lie','you shall not lie']],3:[['no idols','no graven images','do not make idols','no carved images'],["do not take the Lord's name in vain","do not take God's name in vain",'name in vain'],['do not covet','you shall not covet','no coveting']]}},
+{id:'tabernacle',testament:'OT',category:'Worship',prompt:'Name a furnishing of the tabernacle.',reference:'Exodus 25–30 · 37–40',explanation:'A tent where God dwelt in the middle of His people.',answers:{1:[['ark of the covenant','ark'],['lampstand','menorah','golden lampstand'],['bronze altar','altar of burnt offering','altar']],2:[['table of showbread','table of the bread of the Presence','showbread table'],['altar of incense','incense altar'],['veil','curtain']],3:[['mercy seat','atonement cover'],['laver','bronze basin','basin'],['cherubim','golden cherubim']]}},
+{id:'feasts',testament:'OT',category:'Worship',prompt:'Name a feast or festival of Israel.',reference:'Leviticus 23 · Exodus 23:14–17 · Esther 9:20–32',explanation:'The calendar itself taught Israel to remember.',answers:{1:['Passover',['Feast of Tabernacles','Tabernacles','Booths','Feast of Booths','Sukkot'],['Day of Atonement','Yom Kippur']],2:[['Feast of Weeks','Weeks','Pentecost','Shavuot'],['Feast of Trumpets','Trumpets'],'Purim'],3:[['Feast of Unleavened Bread','Unleavened Bread'],'Firstfruits',['Feast of Ingathering','Ingathering']]}},
+{id:'genesis1',testament:'OT',category:'Creation',prompt:'Name something God made in Genesis 1.',reference:'Genesis 1',explanation:'In the beginning, God created the heavens and the earth.',answers:{1:['light','sun','moon','stars',['earth','land'],['sea','seas','waters']],2:[['sky','firmament','heavens'],['plants','vegetation','trees'],'birds','fish'],3:[['livestock','cattle'],['wild animals','beasts','animals'],['humanity','humankind','man','people'],'day','night']}},
+{id:'daniel-people',testament:'OT',category:'People',prompt:'Name a person in the book of Daniel.',reference:'Daniel 1–6',explanation:'Faithful in exile, under kings who came and went.',answers:{1:['Daniel','Shadrach','Meshach','Abednego','Nebuchadnezzar'],2:['Hananiah','Mishael','Azariah','Belshazzar','Darius'],3:['Cyrus','Ashpenaz','Arioch','Melzar']}},
+{id:'esther-people',testament:'OT',category:'People',prompt:'Name a person in the book of Esther.',reference:'Esther 1–10',explanation:'For such a time as this.',answers:{1:['Esther','Mordecai','Haman',['King Ahasuerus','Ahasuerus','Xerxes']],2:['Vashti','Hegai','Zeresh'],3:['Hathach','Harbona',['Bigthan','Bigthana'],'Teresh','Memucan']}},
+{id:'nations',testament:'OT',category:'Places',prompt:'Name a nation or people Israel encountered in the Old Testament.',reference:'Genesis–Daniel',explanation:'Israel\'s story unfolds among the nations, for their blessing.',answers:{1:['Egypt',['Babylon','Babylonians','Chaldeans'],'Assyria',['Persia','Persians'],['Philistines','Philistia']],2:['Moab','Ammon','Edom',['Aram','Syria','Arameans']],3:['Elam',['Cush','Ethiopia'],['Tyre','Phoenicians','Sidonians'],'Media',['Amalek','Amalekites'],['Midian','Midianites'],'Canaanites']}},
+{id:'mountains',testament:'OT',category:'Places',prompt:'Name a mountain named in the Old Testament.',reference:'Genesis 8 · 22 · Exodus 19 · Numbers 20 · Deuteronomy 3 · 11 · 34 · Judges 4 · 1 Samuel 31 · 2 Samuel 5 · 1 Kings 18',explanation:'God met His people on mountains again and again.',answers:{1:[['Mount Sinai','Sinai','Mount Horeb','Horeb'],['Mount Carmel','Carmel'],['Mount Zion','Zion'],['Mount Ararat','Ararat']],2:[['Mount Hermon','Hermon'],['Mount Moriah','Moriah'],['Mount Nebo','Nebo']],3:[['Mount Pisgah','Pisgah'],['Mount Gilboa','Gilboa'],['Mount Tabor','Tabor'],['Mount Ebal','Ebal'],['Mount Gerizim','Gerizim'],['Mount Hor','Hor']]}},
+{id:'instruments',testament:'OT',category:'Worship',prompt:'Name a musical instrument used in Old Testament worship.',reference:'Psalm 33:2 · 98:6 · 150 · Exodus 15:20 · 2 Samuel 6:5',explanation:'Let everything that has breath praise the LORD.',answers:{1:['trumpet','harp',['tambourine','timbrel']],2:['cymbals',['stringed instruments','strings'],['pipe','flute']],3:[['horn','shofar',"ram's horn"],'psaltery',['sistrum','sistra'],'lyre']}},
+{id:'offerings',testament:'OT',category:'Worship',prompt:'Name a kind of offering in Leviticus.',reference:'Leviticus 1–7 · Numbers 15',explanation:'Each offering taught Israel how to draw near to a holy God.',answers:{1:[['burnt offering','burnt offerings'],['sin offering'],['peace offering','fellowship offering']],2:[['grain offering','meal offering','cereal offering'],['guilt offering','trespass offering']],3:[['drink offering','libation'],['wave offering'],['heave offering','contribution offering'],['thank offering']]}},
+{id:'wisdom-books',testament:'OT',category:'Books',prompt:'Name a book of Old Testament poetry or wisdom.',reference:'Job–Song of Songs · Lamentations',explanation:'Songs and sayings for every season of the soul.',answers:{1:['Psalms','Proverbs','Job'],2:['Ecclesiastes',['Song of Songs','Song of Solomon','Canticles']],3:['Lamentations']}},
+/* ---- New Testament ---- */
+{id:'acts6-seven',testament:'NT',category:'People',prompt:'Name one of the seven men chosen in Acts 6:5.',reference:'Acts 6:1–7',explanation:'Seven men were chosen to serve in the daily distribution.',answers:{1:['Stephen','Philip'],2:[['Prochorus','Prochoros'],'Nicanor'],3:['Timon','Parmenas',['Nicolas','Nicolaus','Nikolaos','Nicolas of Antioch']]}},
+{id:'apostles',testament:'NT',category:'People',prompt:'Name one of the twelve apostles.',reference:'Matthew 10:2–4 · Luke 6:14–16 · John 1:42 · Acts 1:26',explanation:'Jesus called twelve by name; after Judas fell, Matthias was chosen to take his place.',answers:{1:[['Peter','Simon Peter','Cephas'],'John','James','Andrew'],2:['Matthew','Philip','Thomas',['Judas Iscariot','Judas']],3:['Bartholomew',['Thaddaeus','Lebbaeus'],['Simon the Zealot','Simon the Cananaean','Simon'],'Matthias']}},
+{id:'paul-cities',testament:'NT',category:'Places',prompt:'Name a city Paul visited on his journeys.',reference:'Acts 9 · 13–28',explanation:'Paul carried the Gospel city to city, all the way to Rome.',answers:{1:['Corinth','Ephesus','Athens','Jerusalem','Rome','Damascus'],2:['Philippi','Thessalonica','Berea','Antioch','Iconium','Lystra','Derbe','Caesarea','Tarsus','Troas'],3:['Paphos','Salamis','Perga','Miletus','Tyre','Puteoli','Syracuse','Rhegium','Myra','Sidon','Neapolis','Amphipolis','Cenchreae','Assos','Mitylene','Patara','Ptolemais']}},
+{id:'seven-churches',testament:'NT',category:'Places',prompt:'Name one of the seven churches in Revelation.',reference:'Revelation 2–3',explanation:'Christ addressed seven churches in Asia Minor.',answers:{1:[['Ephesus','Ephesos']],2:['Smyrna','Philadelphia','Laodicea'],3:[['Pergamum','Pergamos','Pergamon'],'Thyatira','Sardis']}},
+{id:'fruit-of-spirit',testament:'NT',category:'Teaching',prompt:'Name a fruit of the Spirit.',reference:'Galatians 5:22–23',explanation:'The Spirit bears fruit in the believer.',answers:{1:[['love','charity'],'joy','peace'],2:[['patience','longsuffering'],'kindness','goodness'],3:[['faithfulness','faith','fidelity'],['gentleness','meekness'],['self-control','self control','temperance']]}},
+{id:'nt-books',testament:'NT',category:'Books',prompt:'Name a book of the New Testament.',reference:'Matthew–Revelation',explanation:'Twenty-seven books, one Lord.',answers:{1:['Matthew','Mark','Luke','John','Acts','Romans','Revelation'],2:[['1 Corinthians','First Corinthians','Corinthians'],'Galatians','Ephesians','Philippians','Colossians','Hebrews','James',['1 Peter','First Peter','Peter'],['1 John','First John']],3:[['2 Corinthians','Second Corinthians'],['1 Thessalonians','First Thessalonians','Thessalonians'],['2 Thessalonians','Second Thessalonians'],['1 Timothy','First Timothy','Timothy'],['2 Timothy','Second Timothy'],'Titus','Philemon',['2 Peter','Second Peter'],['2 John','Second John'],['3 John','Third John'],'Jude']}},
+{id:'paul-letters',testament:'NT',category:'Books',prompt:'Name a letter written by Paul.',reference:'Romans–Philemon',explanation:'Thirteen letters bear Paul\'s name; Hebrews is left out because its author is unnamed.',answers:{1:['Romans','Galatians','Ephesians','Philippians'],2:[['1 Corinthians','First Corinthians','Corinthians'],'Colossians',['1 Thessalonians','First Thessalonians','Thessalonians'],['1 Timothy','First Timothy','Timothy']],3:[['2 Corinthians','Second Corinthians'],['2 Thessalonians','Second Thessalonians'],['2 Timothy','Second Timothy'],'Titus','Philemon']}},
+{id:'gifts-of-spirit',testament:'NT',category:'Teaching',prompt:'Name a gift of the Spirit in 1 Corinthians 12.',reference:'1 Corinthians 12:8–10',explanation:'One Spirit, many gifts, for the common good.',answers:{1:[['prophecy','prophesying'],['tongues','speaking in tongues','various kinds of tongues','kinds of tongues','different kinds of tongues','divers kinds of tongues'],['gifts of healing','gift of healing','healing','healings']],2:['faith',['word of wisdom','message of wisdom','wisdom'],['word of knowledge','message of knowledge','knowledge']],3:[['working of miracles','workings of miracles','miracles','miraculous powers'],['discernment of spirits','discerning of spirits','discernings of spirits','discernment','distinguishing between spirits'],['interpretation of tongues','interpreting tongues','interpretation']]}},
+{id:'beatitudes',testament:'NT',category:'Teaching',prompt:"Complete it: “Blessed are the ___” (Matthew 5).",reference:'Matthew 5:3–10',explanation:'The kingdom of heaven belongs to such as these.',answers:{1:[['poor in spirit'],'meek','merciful',['peacemakers','peacemaker']],2:[['those who mourn','they that mourn','mourners','mourn'],['pure in heart'],['persecuted','those who are persecuted','persecuted for righteousness']],3:[['hungry and thirsty for righteousness','those who hunger and thirst for righteousness','hunger and thirst after righteousness','hungry for righteousness']]}},
+{id:'i-am',testament:'NT',category:'Teaching',prompt:'Name one of the “I am” sayings of Jesus in John.',reference:'John 6:35 · 8:12 · 10:7,11 · 11:25 · 14:6 · 15:1',explanation:'Jesus names Himself with the name of God.',answers:{1:[['bread of life'],['light of the world'],['good shepherd']],2:[['resurrection and the life','resurrection'],['way, the truth, and the life','way truth and life','the way the truth and the life']],3:[['door','gate','door of the sheep'],['true vine','vine']]}},
+{id:'armor-of-god',testament:'NT',category:'Teaching',prompt:'Name a piece of the armor of God.',reference:'Ephesians 6:13–17',explanation:'Stand firm, dressed in what God provides.',answers:{1:[['shield of faith','shield'],['helmet of salvation','helmet'],['sword of the Spirit','sword']],2:[['belt of truth','belt','truth'],['breastplate of righteousness','breastplate']],3:[['shoes of the gospel of peace','feet fitted with the readiness of the gospel of peace','gospel of peace','shoes','sandals']]}},
+{id:'gospel-women',testament:'NT',category:'People',prompt:'Name a woman named in the Gospels.',reference:'Luke 1–2 · 8:2–3 · Matthew 14 · Mark 15:40 · John 11 · 19:25',explanation:'Women were there at His birth, His ministry, His cross, and His tomb.',answers:{1:['Mary','Martha','Elizabeth',['Mary Magdalene','Mary of Magdala']],2:['Anna','Joanna','Salome','Herodias'],3:['Susanna',['Mary wife of Clopas','Mary of Clopas'],['Mary mother of James','Mary the mother of James']]}},
+{id:'gospel-places',testament:'NT',category:'Places',prompt:'Name a town or city Jesus visited in the Gospels.',reference:'Matthew 2 · 4 · 11 · 15–16 · Mark 8 · Luke 2 · 7 · 19 · 24 · John 2 · 4 · 11',explanation:'The Word became flesh and walked these roads.',answers:{1:['Bethlehem','Nazareth','Jerusalem','Capernaum','Bethany','Jericho'],2:['Cana','Bethsaida','Emmaus',['Caesarea Philippi']],3:['Nain','Sychar','Tyre','Sidon','Chorazin','Dalmanutha']}},
+{id:'acts-people',testament:'NT',category:'People',prompt:'Name a person who appears in the book of Acts.',reference:'Acts 1–28',explanation:'The risen Christ builds His church through ordinary people.',answers:{1:['Paul','Peter','Stephen','Barnabas','Timothy','Silas'],2:['Lydia','Cornelius','Apollos','Priscilla','Aquila','Felix','Agrippa'],3:['Agabus','Rhoda',['Tabitha','Dorcas'],'Eutychus','Aristarchus','Jason','Demetrius','Sapphira','Ananias','Bernice','Drusilla','Gallio',['Sergius Paulus'],['Elymas','Bar-Jesus','Bar Jesus'],'Mnason','Publius','Julius']}},
+{id:'resurrection-witnesses',testament:'NT',category:'People',prompt:'Name someone who saw Jesus after the resurrection.',reference:'Matthew 28 · Mark 16 · Luke 24 · John 20–21 · 1 Corinthians 15:5–8',explanation:'He is risen, and many saw Him alive.',answers:{1:[['Mary Magdalene'],['Peter','Cephas','Simon Peter'],'Thomas','John'],2:['James','Paul','Cleopas','Joanna','Andrew','Matthew'],3:['Salome',['Mary mother of James','Mary the mother of James'],['other Mary']]}},
+{id:'paul-companions',testament:'NT',category:'People',prompt:'Name a companion who traveled or worked with Paul.',reference:'Acts 13–20 · Colossians 4 · 2 Timothy 4',explanation:'Paul rarely traveled alone; the Gospel moves in fellowship.',answers:{1:['Barnabas','Silas','Timothy','Luke',['John Mark','Mark']],2:['Titus','Aristarchus','Tychicus','Priscilla','Aquila'],3:['Epaphras','Demas','Erastus','Gaius','Sopater','Secundus','Trophimus','Crescens']}},
+{id:'nt-rulers',testament:'NT',category:'People',prompt:'Name a ruler named in the New Testament.',reference:'Matthew 2 · 14 · 27 · Luke 1–3 · Acts 8 · 11–12 · 18 · 23–26 · 2 Corinthians 11:32',explanation:'Earthly thrones pass; Christ\'s kingdom does not.',answers:{1:['Herod',['Pontius Pilate','Pilate'],['Caesar Augustus','Augustus'],'Agrippa'],2:[['Herod Antipas','Antipas'],'Felix','Festus',['Tiberius Caesar','Tiberius'],'Claudius'],3:['Quirinius','Archelaus','Aretas','Bernice','Drusilla','Candace']}},
+{id:'new-jerusalem',testament:'NT',category:'Places',prompt:'Name something John saw in the New Jerusalem.',reference:'Revelation 21–22',explanation:'God will dwell with His people, and death will be no more.',answers:{1:[['tree of life'],['river of life','river of the water of life'],['streets of gold','street of gold','golden streets']],2:[['pearl gates','gates of pearl','twelve gates'],['jasper wall','wall of jasper'],['throne of God','throne']],3:[['foundation stones','twelve foundations','foundations'],['book of life',"Lamb's book of life"],['pure gold','gold like clear glass']]}},
+{id:'genealogy',testament:'NT',category:'People',prompt:'Name a person in the genealogy of Jesus in Matthew 1.',reference:'Matthew 1:1–17 · 2 Samuel 11',explanation:'God kept His promise through every generation, and through surprising people.',answers:{1:['Abraham','Isaac','Jacob','David','Solomon','Joseph','Mary'],2:['Judah','Perez','Boaz','Ruth','Rahab','Jesse','Hezekiah','Josiah'],3:['Tamar','Hezron','Ram','Amminadab','Nahshon','Salmon','Obed','Rehoboam','Abijah','Asa','Jehoshaphat','Joram','Uzziah','Jotham','Ahaz','Manasseh','Amon','Jeconiah','Shealtiel','Zerubbabel','Abiud','Eliakim','Azor','Zadok','Achim','Eliud','Eleazar','Matthan',['wife of Uriah','Bathsheba']]}},
+{id:'parables',testament:'NT',category:'Teaching',prompt:'Name a parable Jesus told.',reference:'Matthew 13 · 18 · 20–21 · 25 · Mark 4 · Luke 7 · 10–13 · 15 · 18',explanation:'Earthly stories carrying heavenly truth.',answers:{1:[['prodigal son','lost son'],['good Samaritan'],['sower'],['lost sheep'],['mustard seed']],2:[['lost coin'],['talents'],['ten virgins','wise and foolish virgins','virgins'],['rich fool'],['Pharisee and the tax collector','Pharisee and tax collector'],['workers in the vineyard','laborers in the vineyard']],3:[['hidden treasure','treasure in the field'],['pearl of great price','pearl'],['unforgiving servant'],['wicked tenants','tenants'],['persistent widow','unjust judge'],['friend at midnight'],['barren fig tree','fig tree'],['two debtors'],['growing seed'],['net','dragnet'],['leaven','yeast']]}},
+{id:'baptized-acts',testament:'NT',category:'People',prompt:'Name a person baptized in the book of Acts.',reference:'Acts 8–10 · 16 · 18',explanation:'Repent and be baptized, every one of you.',answers:{1:[['Paul','Saul'],'Lydia'],2:['Cornelius',['Ethiopian eunuch','eunuch'],['Philippian jailer','jailer']],3:['Crispus',['Simon the sorcerer','Simon Magus','Simon the magician']]}},
+/* ---- Level expansion: deeper types for the higher levels ---- */
+{id:'abraham-places',testament:'OT',category:'Places',prompt:'Name a place Abraham journeyed to or lived.',reference:'Genesis 11:31 · 12:1–10 · 13:18 · 22:2',explanation:'By faith Abraham obeyed when he was called to go out.',answers:{1:['Canaan','Egypt',['Mount Moriah','Moriah']],2:['Haran','Bethel','Hebron'],3:['Ur',['Beersheba'],['Mamre','oaks of Mamre']]}},
+{id:'joshua-cities',testament:'OT',category:'Places',prompt:'Name a city taken or confronted in the book of Joshua.',reference:'Joshua 6 · 8 · 9 · 10 · 11',explanation:'The LORD gave Israel the land He had sworn to their fathers.',answers:{1:['Jericho'],2:['Ai','Gibeon'],3:['Hazor','Lachish','Eglon','Hebron','Debir','Makkedah']}},
+{id:'psalm23-images',testament:'OT',category:'Imagery',prompt:'Name an image from Psalm 23.',reference:'Psalm 23',explanation:'The LORD is my shepherd; I shall not want.',answers:{1:[['shepherd','the LORD is my shepherd'],['green pastures'],['still waters','quiet waters']],2:[['rod'],['staff'],['table','table before me']],3:[['valley of the shadow of death','valley'],['cup','overflowing cup','cup runneth over'],['house of the LORD','house of the Lord']]}},
+{id:'god-images-psalms',testament:'OT',category:'Imagery',prompt:'Name an image the Psalms use for God.',reference:'Psalm 18:2 · 23:1 · 46:1 · 84:11 · 91:2',explanation:'The Psalms teach us to name God by His care for His people.',answers:{1:[['shepherd'],['rock'],['refuge'],['fortress']],2:[['shield'],['stronghold'],['sun']],3:[['horn of salvation','horn'],['high tower','tower'],['deliverer']]}},
+{id:'prophet-nations',testament:'OT',category:'Prophecy',prompt:'Name a nation or city a prophet spoke a word against.',reference:'Isaiah 13 · 19 · Jeremiah 48 · Ezekiel 26 · Obadiah 1 · Nahum 1',explanation:'God rules the nations, and His word reached beyond Israel.',answers:{1:['Babylon','Egypt',['Nineveh','Assyria']],2:['Edom','Moab','Tyre'],3:['Ammon','Damascus','Elam','Philistia','Sidon','Cush']}},
+{id:'daniel-visions',testament:'OT',category:'Prophecy',prompt:'Name something seen in a vision in the book of Daniel.',reference:'Daniel 2 · 7 · 8',explanation:'God reveals mysteries and sets up a kingdom that shall never be destroyed.',answers:{1:[['statue','image','great image'],['four beasts','beasts']],2:[['ram'],['goat','male goat']],3:[['little horn','small horn'],['stone','stone cut without hands'],['Ancient of Days']]}},
+{id:'isaiah-kings',testament:'OT',category:'Prophecy',prompt:'Name a king of Judah in whose days Isaiah prophesied.',reference:'Isaiah 1:1',explanation:'Isaiah saw his vision in the days of four kings of Judah.',answers:{1:['Hezekiah'],2:['Uzziah','Ahaz'],3:['Jotham']}},
+{id:'crucifixion-people',testament:'NT',category:'People',prompt:'Name a person present at the crucifixion of Jesus.',reference:'Matthew 27:32–56 · John 19:25–27',explanation:'They stood by the cross of Jesus.',answers:{1:['Mary',['Mary Magdalene'],'John',['Simon of Cyrene']],2:[['the centurion','centurion'],['soldiers','the soldiers']],3:[['Mary wife of Clopas','Mary of Clopas'],['Salome'],['Mary mother of James','Mary the mother of James']]}},
+{id:'acts-sent',testament:'NT',category:'Missions',prompt:'Name a person sent out on mission in the book of Acts.',reference:'Acts 13:2–5 · 15:36–41 · 16:1–3',explanation:'The Holy Spirit said, Separate me Barnabas and Saul.',answers:{1:['Paul','Barnabas','Silas'],2:['Timothy',['John Mark','Mark']],3:['Judas Barsabbas']}},
+{id:'paul-churches',testament:'NT',category:'Epistles',prompt:'Name a church or city Paul wrote a letter to.',reference:'Romans 1:7 · 1 Corinthians 1:2 · Galatians 1:2 · Ephesians 1:1 · Philippians 1:1 · Colossians 1:2 · 1 Thessalonians 1:1',explanation:'Grace to you and peace from God our Father.',answers:{1:['Rome','Corinth','Ephesus','Philippi'],2:['Colossae','Thessalonica'],3:[['Galatia','churches of Galatia']]}},
+{id:'colossians-virtues',testament:'NT',category:'Epistles',prompt:'Name a virtue Paul tells believers to put on in Colossians 3.',reference:'Colossians 3:12–14',explanation:'Put on therefore, as the elect of God, holy and beloved…',answers:{1:['compassion','kindness','love'],2:['humility','gentleness','patience'],3:[['bowels of mercies','mercies','tender mercies'],['meekness'],['longsuffering'],['forgiveness','forgiving']]}},
+{id:'throne-revelation',testament:'NT',category:'Imagery',prompt:'Name something John saw around the throne in Revelation 4–5.',reference:'Revelation 4–5',explanation:'Holy, holy, holy, Lord God Almighty.',answers:{1:[['Lamb','the Lamb'],['rainbow'],['elders','twenty-four elders','four and twenty elders']],2:[['sea of glass'],['living creatures','four living creatures','four beasts'],['lamps','seven lamps','seven lamps of fire']],3:[['lightnings'],['thunderings'],['voices'],['scroll','book','sealed scroll']]}},
+{id:'jesus-names-revelation',testament:'NT',category:'Imagery',prompt:'Name a title given to Jesus in Revelation.',reference:'Revelation 1:5 · 1:8 · 5:5 · 19:16 · 22:13',explanation:'I am Alpha and Omega, the beginning and the end.',answers:{1:[['Alpha and Omega'],['Lamb','Lamb of God'],['King of kings','King of kings and Lord of lords']],2:[['Lion of Judah','Lion of the tribe of Judah'],['Root of David'],['faithful witness']],3:[['first begotten of the dead','firstborn from the dead'],['ruler of the kings of the earth','prince of the kings of the earth'],['bright and morning star','morning star']]}},
+{id:'promises-new-creation',testament:'NT',category:'Promises',prompt:'Name a promise of the new creation in Revelation 21–22.',reference:'Revelation 21:1–4 · 22:3–5',explanation:'Behold, I make all things new.',answers:{1:[['no more death','death shall be no more'],['no more tears','God shall wipe away all tears','wipe away tears'],['God will dwell with His people','God dwells with man','tabernacle of God is with men']],2:[['no more sorrow','neither sorrow'],['no more pain','neither shall there be any more pain'],['no night','there shall be no night there']],3:[['no more curse','there shall be no more curse'],['new heaven and new earth','new heavens and new earth'],['all things new','make all things new']]}}
+/* ---- Generated expansion: four fresh questions per level ----
+   Types deepen with altitude exactly as the first set does:
+   recall in the Lands, history in the Kingdoms, imagery in the
+   Gardens, prophecy context in the Mountains, teachings on the
+   Shores, missions on the Roads, epistles in the Cities, and
+   imagery and promises at the Horizon. */
+/* Lands of Beginning — names, places, families */
+,{id:'noah-sons',testament:'OT',category:'People',prompt:'Name one of the three sons of Noah.',reference:'Genesis 5:32 · 6:10',explanation:'From Shem, Ham, and Japheth the whole earth was populated.',answers:{1:['Shem'],2:['Ham'],3:['Japheth']}}
+,{id:'eden-things',testament:'OT',category:'Places',prompt:'Name something found in the Garden of Eden.',reference:'Genesis 2:8–17 · 3:1–6',explanation:'God placed the man in a garden He had planted, with the tree of life in its midst.',answers:{1:['Adam','Eve',['tree of life']],2:['serpent',['tree of the knowledge of good and evil','tree of knowledge of good and evil','tree of knowledge'],['river','rivers']],3:['Pishon','Gihon',['Hiddekel','Tigris'],'Euphrates']}}
+,{id:'genesis-places',testament:'OT',category:'Places',prompt:'Name a place named in the book of Genesis.',reference:'Genesis 2 · 11 · 19 · 28 · 32 · 35',explanation:'The story of promise moves from Eden to Egypt, place by named place.',answers:{1:['Eden','Babel','Sodom'],2:['Bethel','Hebron','Haran','Ur'],3:['Beersheba','Peniel','Mahanaim','Gomorrah','Mamre']}}
+,{id:'moses-family',testament:'OT',category:'People',prompt:'Name a member of the family of Moses.',reference:'Exodus 2:1–10 · 4:14 · 6:20 · 18:2–4',explanation:'God raised up a deliverer from a Hebrew home in Egypt.',answers:{1:['Aaron','Miriam'],2:['Zipporah','Jochebed'],3:['Amram','Gershom','Eliezer']}}
+/* The Kingdoms — history and relationships */
+,{id:'david-family',testament:'OT',category:'People',prompt:'Name a member of the family of David.',reference:'1 Samuel 16 · 18 · 25 · 2 Samuel 3 · 13 · 15',explanation:'From the house of David came the promised King.',answers:{1:['Solomon','Bathsheba','Jesse','Absalom'],2:['Abigail','Michal','Amnon','Jonathan'],3:['Adonijah','Tamar','Ahinoam','Chileab']}}
+,{id:'kingdom-capitals',testament:'OT',category:'Places',prompt:'Name a capital city of Israel or Judah.',reference:'2 Samuel 2:11 · 5:5 · 1 Kings 12:25 · 14:17 · 16:24',explanation:'One kingdom became two, and each set its throne in a city.',answers:{1:['Jerusalem'],2:['Samaria','Hebron','Shechem'],3:['Tirzah','Mahanaim']}}
+,{id:'ruth-people',testament:'OT',category:'People',prompt:'Name a person in the book of Ruth.',reference:'Ruth 1–4',explanation:'Where you go I will go, and where you lodge I will lodge.',answers:{1:['Ruth','Naomi','Boaz'],2:['Orpah','Elimelech','Obed'],3:['Mahlon','Chilion']}}
+,{id:'samuel-people',testament:'OT',category:'People',prompt:'Name a person in the book of 1 Samuel.',reference:'1 Samuel 1–31',explanation:'The LORD looks on the heart.',answers:{1:['Samuel','Saul','David','Hannah','Jonathan'],2:['Eli','Abigail','Michal','Goliath'],3:['Ahimelech','Doeg','Kish','Peninnah','Hophni','Phinehas']}}
+/* Gardens of Wisdom — principles and imagery */
+,{id:'proverbs-creatures',testament:'OT',category:'Imagery',prompt:'Name a creature the book of Proverbs points to as a lesson.',reference:'Proverbs 6:6–8 · 26:11 · 28:1 · 30:24–28',explanation:'Go to the ant, O sluggard; consider her ways, and be wise.',answers:{1:['ant'],2:[['dog'],['lion']],3:[['coney','hyrax','rock badger'],'locust',['spider','lizard','gecko']]}}
+,{id:'ecclesiastes-seasons',testament:'OT',category:'Principles',prompt:'Complete it: “A time to ___” (Ecclesiastes 3).',reference:'Ecclesiastes 3:1–8',explanation:'To every thing there is a season, and a time to every purpose under the heaven.',answers:{1:[['weep','weeping'],['laugh','laughing'],['love','loving'],['die','dying','death'],['be born','born','being born','birth'],['plant','planting'],['heal','healing'],['dance','dancing'],['mourn','mourning']],2:[['build','build up','building','building up'],['break down','breaking down','tear down'],['kill','killing'],['hate','hating'],['peace','make peace'],['war','make war'],['speak','speaking'],['sew','sewing'],['embrace','embracing']],3:[['pluck up','uproot','uprooting','pluck up what is planted','root out'],['gather stones','gathering stones'],['cast away stones','casting away stones'],['refrain from embracing','refrain embracing'],['get','gain','getting','gaining'],['lose','losing'],['keep','keeping'],['cast away','casting away'],['rend','tear','rending','tearing'],['keep silence','be silent','silence']]}}
+,{id:'job-friends',testament:'OT',category:'People',prompt:'Name a friend who spoke with Job in his suffering.',reference:'Job 2:11 · 32:2',explanation:'They sat with him in the ashes — then the long speeches began.',answers:{1:['Eliphaz'],2:['Elihu'],3:['Bildad','Zophar']}}
+,{id:'song-images',testament:'OT',category:'Imagery',prompt:'Name an image from the Song of Songs.',reference:'Song of Songs 2:1–3 · 2:14 · 4:13 · 5:15',explanation:'I am the rose of Sharon, and the lily of the valleys.',answers:{1:[['lily','lily of the valleys'],['rose of Sharon','rose'],['vineyard']],2:['dove',['apple tree','apple'],['gazelle','roe']],3:['henna','pomegranate','cedar','myrrh','frankincense']}}
+/* Mountains of Prophecy — messages, audiences, context */
+,{id:'isaiah-child-names',testament:'OT',category:'Prophecy',prompt:'Name a name given to the promised child in Isaiah 7 or 9.',reference:'Isaiah 7:14 · 9:6',explanation:'For unto us a child is born, unto us a son is given.',answers:{1:[['Prince of Peace']],2:[['Wonderful Counselor','Wonderful Counsellor'],['Mighty God'],'Immanuel'],3:[['Everlasting Father','Father of eternity']]}}
+,{id:'jeremiah-signs',testament:'OT',category:'Prophecy',prompt:'Name an object God used as a sign in the book of Jeremiah.',reference:'Jeremiah 13 · 18 · 19 · 24 · 25 · 27 · 32',explanation:'The prophet acted out the word before he spoke it.',answers:{1:[['yoke'],['potter','clay','potter clay','clay vessel']],2:[['linen belt','linen loincloth','girdle'],['broken flask','flask','jar'],['figs','basket of figs']],3:[['cup of wrath','cup'],['field','deed','field at Anathoth']]}}
+,{id:'ezekiel-visions',testament:'OT',category:'Prophecy',prompt:'Name something Ezekiel saw in a vision.',reference:'Ezekiel 1 · 2 · 37 · 47',explanation:'Can these bones live? O Lord GOD, thou knowest.',answers:{1:[['dry bones','valley of dry bones','bones']],2:[['wheel','wheels','wheel within a wheel'],'cherubim',['four living creatures','living creatures']],3:[['river','river from the temple'],['scroll','roll','book']]}}
+,{id:'prophet-confronted-kings',testament:'OT',category:'Prophecy',prompt:'Name a king who was confronted or addressed by a prophet.',reference:'2 Samuel 12 · 1 Kings 11 · 18 · 2 Kings 20 · 22 · Jeremiah 38',explanation:'Kings rise and fall; the word of the LORD stands.',answers:{1:['David','Ahab'],2:['Hezekiah','Josiah'],3:['Jeroboam','Zedekiah']}}
+/* Shores of Discipleship — parables and teachings of Jesus */
+,{id:'jesus-healed',testament:'NT',category:'People',prompt:'Name a person Jesus healed or raised from the dead.',reference:'Mark 5 · 10:46–52 · Luke 7:11–17 · John 11 · 18:10–11',explanation:'He went about doing good, and healing all that were oppressed.',answers:{1:['Lazarus'],2:['Bartimaeus',['daughter of Jairus','Jairus daughter']],3:['Malchus',['widow of Nain son','son of the widow of Nain','widow son']]}}
+,{id:'jesus-family',testament:'NT',category:'People',prompt:'Name a member of the earthly family of Jesus.',reference:'Matthew 1:16 · 13:55 · Luke 1:36 · John 7:3',explanation:'The Word was made flesh, and dwelt among us.',answers:{1:['Mary','Joseph'],2:['James','Elizabeth','Zechariah',['John the Baptist','John']],3:['Jude','Simon','Joses']}}
+,{id:'sermon-mount',testament:'NT',category:'Teaching',prompt:'Name something Jesus taught in the Sermon on the Mount.',reference:'Matthew 5–7',explanation:'Blessed are the pure in heart: for they shall see God.',answers:{1:[['Lord Prayer','the Lord Prayer','Our Father'],['golden rule','do unto others']],2:[['salt of the earth','salt'],['light of the world','light'],['turn the other cheek','other cheek'],['house on the rock','wise man built his house on the rock']],3:[['lilies of the field','lilies'],['birds of the air','birds'],['narrow gate','strait gate'],['mote and beam','beam in your eye','speck and log']]}}
+,{id:'last-supper',testament:'NT',category:'Events',prompt:'Name something present or done at the Last Supper.',reference:'Matthew 26:26–29 · Luke 22:19–20 · John 13:1–15',explanation:'This do in remembrance of me.',answers:{1:['bread','cup','Judas'],2:[['upper room'],['washing feet','washed their feet','foot washing','feet washing']],3:[['fruit of the vine'],['new covenant'],['Passover','passover meal']]}}
+,/* Roads of Commission — missions and decisions */
+{id:'pentecost-peoples',testament:'NT',category:'Missions',prompt:'Name a people or place named among the crowd at Pentecost.',reference:'Acts 2:5–11',explanation:'Every man heard them speak in his own language.',answers:{1:['Jews',['Rome','Romans']],2:['Egypt','Asia','Crete'],3:['Parthians','Medes','Elamites','Cappadocia','Pontus','Phrygia','Pamphylia','Libya','Cyrene','Arabians','Mesopotamia','Judaea','Judea']}}
+,{id:'jerusalem-council',testament:'NT',category:'Missions',prompt:'Name a person present at the Jerusalem Council in Acts 15.',reference:'Acts 15:1–29',explanation:'It seemed good to the Holy Ghost, and to us.',answers:{1:['Paul','Barnabas','Peter'],2:['James','Silas'],3:[['Judas Barsabbas','Judas called Barsabbas']]}}
+,{id:'acts-prisoners',testament:'NT',category:'Missions',prompt:'Name a person who was imprisoned in the book of Acts.',reference:'Acts 4:3 · 5:18 · 12:3–5 · 16:23 · 21:33',explanation:'At midnight Paul and Silas prayed, and sang praises unto God.',answers:{1:['Peter','Paul'],2:['Silas','John'],3:[['apostles','the apostles']]}}
+,{id:'acts-women',testament:'NT',category:'Missions',prompt:'Name a woman who appears in the book of Acts.',reference:'Acts 5 · 9 · 12 · 16 · 17 · 18 · 24 · 25',explanation:'The church grew household by household, women and men together.',answers:{1:['Lydia','Priscilla'],2:[['Tabitha','Dorcas'],'Sapphira'],3:['Rhoda','Damaris','Bernice','Drusilla']}}
+/* Cities of Fellowship — epistles and cross-references */
+,{id:'corinthians-love',testament:'NT',category:'Epistles',prompt:'Name a quality of love in 1 Corinthians 13.',reference:'1 Corinthians 13:4–8',explanation:'Charity suffereth long, and is kind.',answers:{1:[['patient','patience','suffereth long','longsuffering'],'kind'],2:[['does not envy','not envy','envieth not','no envy'],['does not boast','not boast','vaunteth not itself'],['not proud','not puffed up','not arrogant']],3:[['rejoices in the truth','rejoiceth in the truth'],['bears all things','beareth all things'],['believes all things','believeth all things'],['hopes all things','hopeth all things'],['endures all things','endureth all things'],['never fails','never faileth']]}}
+,{id:'hebrews-faith',testament:'NT',category:'Epistles',prompt:'Name a person named in the hall of faith in Hebrews 11.',reference:'Hebrews 11:4–32',explanation:'By faith they obtained a good report.',answers:{1:['Abraham','Moses','Noah','Joseph','Jacob','Isaac'],2:['Rahab','Abel','Enoch','Sarah',['Gideon','Gedeon'],'Samson','David','Samuel'],3:[['Barak','Barac'],['Jephthah','Jephthae','Jephtha']]}}
+,{id:'james-teaching',testament:'NT',category:'Epistles',prompt:'Name something the letter of James teaches.',reference:'James 1:5 · 1:27 · 2:17 · 3:5–8 · 4:7–8',explanation:'Faith, if it hath not works, is dead, being alone.',answers:{1:[['faith without works is dead','faith without works']],2:[['tame the tongue','tongue','bridle the tongue'],['ask God for wisdom','ask for wisdom','wisdom'],['care for orphans and widows','orphans and widows','visit the fatherless and widows']],3:[['resist the devil'],['draw near to God','draw nigh to God'],['be doers of the word','doers of the word','doer of the word']]}}
+,{id:'romans16-people',testament:'NT',category:'Epistles',prompt:'Name a person greeted or named in Romans 16.',reference:'Romans 16:1–16',explanation:'Greet one another with an holy kiss.',answers:{1:['Priscilla','Aquila'],2:['Phoebe','Mary','Rufus'],3:['Junia','Andronicus','Tertius','Persis','Tryphena','Tryphosa','Apelles','Stachys','Urbane','Urbanus']}}
+/* Horizon of Hope — imagery and promises */
+,{id:'seven-seals',testament:'NT',category:'Imagery',prompt:'Name something seen when the seals are opened in Revelation 6.',reference:'Revelation 6:1–17',explanation:'Come and see.',answers:{1:[['white horse','white']],2:[['red horse','red','fiery red'],['black horse','black'],['pale horse','pale','pale green','pale-colored','greenish','ashen']],3:[['souls under the altar','souls under altar'],'earthquake',['sun blackened','sun became black','black sun'],['moon like blood','blood moon']]}}
+,{id:'heaven-worship',testament:'NT',category:'Imagery',prompt:'Name something in the worship of heaven in Revelation.',reference:'Revelation 4:8–11 · 5:8–14',explanation:'Holy, holy, holy, Lord God Almighty.',answers:{1:[['holy holy holy'],['worthy is the Lamb','worthy the Lamb']],2:['harps',['new song'],['crowns','casting crowns','cast their crowns']],3:[['golden bowls of incense','bowls of incense','golden vials'],['prayers of the saints']]}}
+,{id:'overcomer-promises',testament:'NT',category:'Promises',prompt:'Name a promise given to the one who overcomes in Revelation 2–3.',reference:'Revelation 2:7 · 2:10 · 2:17 · 3:5 · 3:21',explanation:'To him that overcometh will I give to eat of the tree of life.',answers:{1:[['tree of life']],2:[['crown of life'],['name in the book of life','book of life','name written in the book of life'],['white garments','white raiment']],3:[['hidden manna'],['white stone'],['morning star'],['sit with Christ on his throne','sit on his throne','throne']]}}
+,{id:'revelation-sevens',testament:'NT',category:'Imagery',prompt:'Name something counted in sevens in the book of Revelation.',reference:'Revelation 1:4 · 1:20 · 5:1 · 8:2 · 15:7',explanation:'Blessed is he that readeth, and they that hear the words of this prophecy.',answers:{1:['churches','seals'],2:['trumpets','bowls','stars','lampstands','candlesticks'],3:[['spirits','seven spirits'],['lamps','seven lamps'],['eyes','seven eyes'],['horns','seven horns']]}}
+/* ---- GPT expansion merged 2026-12-31: 32 of 40 kept ----
+   Eight GPT prompts duplicated questions already in the bank
+   (Jacob's sons, Ecclesiastes 3, Acts 6 seven, fruit and gifts
+   of the Spirit, seven churches, seal horse colours, Hebrews 11
+   names); those were folded into the existing questions as
+   aliases and study checks instead of repeating them. One
+   original Jonah question joins at the Mountains so the bank
+   stands at 121. Every GPT study follow-up is kept below. */
+/* Level 1 */
+,{id:"tabernacle-metals",testament:"OT",category:"Worship",prompt:"Name one of the three metals requested for the tabernacle offering in Exodus 25.",reference:"Exodus 25:2–3",explanation:"The Lord instructed Moses to receive materials for the sanctuary from willing hearts. Even ordinary materials had a purpose in the work.",answers:{1:["Gold"],2:["Silver"],3:[["Bronze", "brass", "copper"]]}}
+,{id:"twelve-spies",testament:"OT",category:"People",prompt:"Name one of the twelve spies Moses sent to explore Canaan in Numbers 13.",reference:"Numbers 13:4–16",explanation:"The Lord directed Moses to send representatives of Israel’s tribes to explore Canaan. Joshua appears in the list under his earlier name, Hoshea.",answers:{1:["Caleb", ["Joshua", "Hoshea", "Oshea", "Jehoshua"]],2:[["Shammua", "Shamua"], "Shaphat", ["Igal", "Jigal"], "Palti"],3:["Gaddiel", "Gaddi", "Ammiel", "Sethur", "Nahbi", "Geuel"]}}
+,{id:"gerizim-tribes",testament:"OT",category:"People",prompt:"Name one of the six tribes assigned to bless the people from Mount Gerizim.",reference:"Deuteronomy 27:12–13",explanation:"Moses gave Israel instructions for a public covenant ceremony after crossing the Jordan. The six tribes named here were assigned to Gerizim.",answers:{1:["Judah", "Joseph"],2:["Levi", "Benjamin"],3:["Simeon", ["Issachar", "Isachar"]]}}
+,{id:"japheth-sons",testament:"OT",category:"People",prompt:"Name one of Japheth’s seven sons listed in Genesis 10.",reference:"Genesis 10:2",explanation:"Genesis records the descendants of Noah’s family after the flood. This verse names the sons of Japheth.",answers:{1:["Magog", "Gomer"],2:[["Javan", "Yavan"], "Tubal"],3:["Madai", ["Meshech", "Meshek"], "Tiras"]}}
+/* Level 2 */
+,{id:"naomi-family",testament:"OT",category:"People",prompt:"Name one of Naomi’s family members named in Ruth 1:2, excluding Naomi herself.",reference:"Ruth 1:1–2",explanation:"Naomi, her husband, and their two sons went to Moab during a famine. The opening gives the setting for the family's story.",answers:{1:["Elimelech"],2:[["Mahlon", "Machlon"]],3:[["Chilion", "Kilion", "Kilyon"]]}}
+,{id:"saul-sons",testament:"OT",category:"People",prompt:"Name one of Saul’s three sons specifically listed in 1 Samuel 14:49.",reference:"1 Samuel 14:49",explanation:"This verse records members of Saul’s household. The question is limited to the three sons listed here rather than every son mentioned elsewhere.",answers:{1:["Jonathan"],2:[["Malchishua", "Malchi-shua", "Melchi-Shua", "Malki-Shua"]],3:[["Ishvi", "Ishui", "Jesui", "Isui"]]}}
+,{id:"david-hebron-sons",testament:"OT",category:"People",prompt:"Name one of David’s six sons born in Hebron, as listed in 1 Chronicles 3.",reference:"1 Chronicles 3:1–3",explanation:"The genealogy records David’s sons born in Hebron before listing other children. These names belong to that specific part of the family record.",answers:{1:["Absalom", "Amnon"],2:["Adonijah", ["Daniel", "Chileab"]],3:[["Shephatiah", "Shephatya"], ["Ithream", "Jithream"]]}}
+,{id:"naaman-valuables",testament:"OT",category:"History",prompt:"Name one of the three kinds of valuables Naaman took on his journey in 2 Kings 5:5.",reference:"2 Kings 5:5–6",explanation:"Naaman set out for Israel after hearing about a prophet who could help him. The passage records the costly items he brought.",answers:{1:[["Gold", "gold pieces"]],2:[["Silver", "talents of silver"]],3:[["Clothing", "garments", "changes of clothes", "changes of clothing", "raiment"]]}}
+,{id:"judges6-invaders",testament:"OT",category:"History",prompt:"Name one of the three groups that came against Israel after sowing in Judges 6:3.",reference:"Judges 6:3",explanation:"The passage describes the oppression Israel faced in Gideon’s time. The listed groups came against Israel when crops had been planted.",answers:{1:[["Midianites", "Midian"]],2:[["Amalekites", "Amalek"]],3:[["People of the east", "children of the east", "eastern peoples", "sons of the east"]]}}
+/* Level 3 */
+,{id:"job-daughters",testament:"OT",category:"People",prompt:"Name one of Job’s three daughters named at the end of the book.",reference:"Job 42:14",explanation:"Job’s closing chapter names these three daughters. The passage gives each a distinct name within the family record.",answers:{1:[["Jemimah", "Jemima"]],2:[["Keziah", "Kezia"]],3:[["Keren-happuch", "Keren Happuch", "Kerenhappuch"]]}}
+,{id:"psalm148-praise",testament:"OT",category:"Imagery",prompt:"Name one of the four landscape or tree categories called to praise the Lord in Psalm 148:9.",reference:"Psalm 148:7–9",explanation:"The psalm calls creation to praise its Creator. This verse brings together features of the land and two kinds of trees.",answers:{1:[["Mountains", "mountain"]],2:[["Hills", "hill"], ["Fruit trees", "fruitful trees", "fruit tree"]],3:[["Cedars", "cedar", "cedar trees"]]}}
+,{id:"wisdom-treasure",testament:"OT",category:"Principles",prompt:"Name one of the three kinds of treasure compared with wisdom in Proverbs 3:14–15.",reference:"Proverbs 3:13–15",explanation:"Proverbs values wisdom above material riches. The comparison encourages readers to seek understanding rather than treating wealth as the highest good.",answers:{1:[["Gold", "fine gold"]],2:["Silver"],3:[["Rubies", "precious stones", "jewels", "pearls", "ruby"]]}}
+,{id:"song-aromatics",testament:"OT",category:"Imagery",prompt:"Name one of the seven aromatic materials in Song of Solomon’s list from nard through aloes (4:14).",reference:"Song of Solomon 4:14",explanation:"The poem uses fragrant garden imagery to express affection and delight. The question concerns the listed images, not a hidden symbolic meaning.",answers:{1:["Cinnamon", "Myrrh"],2:[["Nard", "spikenard"], ["Frankincense", "incense", "incense trees", "trees of frankincense"], ["Aloes", "aloe"]],3:["Saffron", ["Calamus", "cane", "sweet cane"]]}}
+/* Level 4 */
+,{id:"isaiah-spirit-qualities",testament:"OT",category:"Prophecy",prompt:"Name one of the six qualities paired in Isaiah 11:2 as the Spirit rests on the promised figure.",reference:"Isaiah 11:1–2",explanation:"Isaiah depicts the Spirit of the Lord resting upon the figure introduced from Jesse’s line. The qualities are described in pairs.",answers:{1:["Wisdom", "Understanding"],2:["Knowledge", ["Fear of the Lord", "fear of Yahweh", "fear of Jehovah", "reverence for the Lord", "fear of God"]],3:[["Counsel", "advice"], ["Might", "strength", "power"]]}}
+,{id:"jeremiah-kings",testament:"OT",category:"Prophecy",prompt:"Name one of the three kings of Judah named in the opening dates of Jeremiah’s ministry.",reference:"Jeremiah 1:2–3",explanation:"Jeremiah’s opening places the Lord’s word in the reigns of these kings and through Jerusalem’s captivity. It gives a historical setting for the prophetic book.",answers:{1:["Josiah"],2:["Zedekiah"],3:["Jehoiakim"]}}
+,{id:"daniel-original-names",testament:"OT",category:"Prophecy",prompt:"Name one of the four young men by his original name in Daniel 1:6, before he was renamed.",reference:"Daniel 1:6–7",explanation:"Daniel and his companions received new names in Babylon. The two names for each person describe the same individual, not additional answers.",answers:{1:["Daniel", "Hananiah"],2:["Mishael"],3:["Azariah"]},clarify:{"shadrach": "That is a Babylonian name from verse 7 — try his original name from Daniel 1:6.", "meshach": "That is a Babylonian name from verse 7 — try his original name from Daniel 1:6.", "abednego": "That is a Babylonian name from verse 7 — try his original name from Daniel 1:6.", "belteshazzar": "That is a Babylonian name from verse 7 — try his original name from Daniel 1:6."}}
+,{id:"haggai-stirred",testament:"OT",category:"Prophecy",prompt:"Name one of the three people or groups whose spirit the Lord stirred in Haggai 1:14.",reference:"Haggai 1:14",explanation:"The Lord stirred the leaders and remaining people to work on His house. The passage emphasizes God's initiative and their response.",answers:{1:[["Joshua the high priest", "Joshua", "Jeshua"]],2:[["Zerubbabel", "Zorobabel"]],3:[["The remnant of the people", "remnant", "people's remnant", "rest of the people", "all the remnant"]]}}
+,{id:"zechariah-do-not-oppress",testament:"OT",category:"Prophecy",prompt:"Name one of the four groups Zechariah 7:10 says not to oppress.",reference:"Zechariah 7:9–10",explanation:"The Lord calls His people not to oppress vulnerable neighbors. The passage connects this with just judgment and compassion.",answers:{1:[["The poor", "poor", "needy"]],2:[["Widows", "widow"], ["Orphans", "fatherless", "the fatherless", "orphan"]],3:[["Foreigners", "foreigner", "stranger", "strangers", "sojourner", "sojourners", "alien"]]}}
+,{id:'jonah-appointed',testament:'OT',category:'Prophecy',prompt:'Name something God appointed in the book of Jonah.',reference:'Jonah 1:17 · 4:6–8',explanation:'God appointed a great fish, then a plant, a worm, and a scorching east wind — each one a lesson for His prophet.',answers:{1:[['great fish','fish','whale']],2:[['plant','gourd','vine','castor oil plant','kikayon','leafy plant']],3:[['worm'],['scorching east wind','east wind','scorching wind','vehement east wind']]}}
+/* Level 5 */
+,{id:"magi-gifts",testament:"NT",category:"Events",prompt:"Name one of the three gifts the wise men offered Jesus in Matthew 2.",reference:"Matthew 2:11",explanation:"The visitors bowed in worship before Jesus and presented their gifts. The passage directs attention to the One they came to honor.",answers:{1:["Gold"],2:[["Frankincense", "frank incense"]],3:[["Myrrh", "myrrh resin"]]}}
+,{id:"transfiguration-disciples",testament:"NT",category:"People",prompt:"Name one of the three disciples Jesus took up the mountain in Matthew 17:1.",reference:"Matthew 17:1",explanation:"Jesus took Peter, James, and John apart with Him up a mountain. The event invites readers to continue into the account of His transfiguration.",answers:{1:[["Peter", "Simon Peter", "Simon"]],2:[["John", "John son of Zebedee"]],3:[["James", "James son of Zebedee"]]}}
+,{id:"mark15-women",testament:"NT",category:"People",prompt:"Name one of the three women specifically named as watching from a distance in Mark 15:40.",reference:"Mark 15:40",explanation:"Mark names women who witnessed Jesus’ crucifixion from a distance. Their presence is recorded in the Gospel account.",answers:{1:[["Mary Magdalene", "Magdalene", "Mary of Magdala"]],2:["Salome"],3:[["Mary mother of James and Joses", "Mary mother of James", "Mary mother of Joses", "Mary mother of Joseph", "Mary mother of James the younger", "Mary mother of James the little"]]},clarify:{"mary": "Which Mary? Mark names Mary Magdalene and Mary the mother of James and Joses."}}
+,{id:"luke10-travelers",testament:"NT",category:"Parables",prompt:"Name one of the three travelers who encountered the wounded man in Luke 10:31–33.",reference:"Luke 10:31–33",explanation:"Jesus contrasts travelers who passed by with the Samaritan who showed compassion. The question asks about the characters, not who deserves spiritual rank.",answers:{1:[["Samaritan", "good Samaritan"]],2:[["Priest", "a priest"]],3:[["Levite", "a Levite"]]}}
+,{id:"bethany-supper-people",testament:"NT",category:"People",prompt:"Name one of the three people besides Jesus named at the Bethany supper in John 12:1–3.",reference:"John 12:1–3",explanation:"At Bethany, Martha served, Lazarus sat at the table, and Mary anointed Jesus’ feet. The passage presents distinct actions within the same gathering.",answers:{1:[["Lazarus", "Lazarus of Bethany"]],2:[["Mary", "Mary of Bethany"]],3:["Martha"]}}
+/* Level 6 */
+,{id:"acts2-practices",testament:"NT",category:"Missions",prompt:"Name one of the four practices the believers devoted themselves to in Acts 2:42.",reference:"Acts 2:42",explanation:"Acts describes the early believers devoting themselves to teaching, fellowship, shared bread and prayer. These practices place the Word and communal life together.",answers:{1:[["Prayer", "prayers"]],2:[["Apostles’ teaching", "apostles doctrine", "apostles' doctrine", "apostles teaching", "teaching of the apostles"], ["Fellowship", "koinonia"]],3:[["Breaking bread", "breaking of bread", "break bread"]]}}
+,{id:"acts16-stops",testament:"NT",category:"Missions",prompt:"Name one of the three stops reached after leaving Troas in Acts 16:11–12.",reference:"Acts 16:11–12",explanation:"Acts traces the journey from Troas through intermediate stops to Philippi. The route is recorded as part of the unfolding missionary narrative.",answers:{1:["Philippi"],2:["Neapolis"],3:[["Samothrace", "Samothracia", "Samothrake"]]},clarify:{"troas": "Troas is where they set out from — name a stop reached after leaving Troas."}}
+,{id:"acts17-places",testament:"NT",category:"Missions",prompt:"Name one of the three places the travelers passed through or reached in Acts 17:1.",reference:"Acts 17:1–2",explanation:"The travelers passed through Amphipolis and Apollonia before reaching Thessalonica, where a synagogue is mentioned. Paul then reasoned from the Scriptures.",answers:{1:[["Thessalonica", "Thessalonike"]],2:["Amphipolis"],3:["Apollonia"]}}
+,{id:"acts20-companions",testament:"NT",category:"Missions",prompt:"Name one of the seven people listed as accompanying Paul toward Asia in Acts 20:4.",reference:"Acts 20:4",explanation:"The narrative identifies multiple companions traveling with Paul. Their varied places of origin remind readers that the mission involved a number of people.",answers:{1:[["Timothy", "Timotheus"]],2:[["Gaius", "Gaius of Derbe"], "Aristarchus", "Tychicus"],3:[["Sopater", "Sopater of Berea", "Sopater of Beroea"], "Secundus", "Trophimus"]}}
+/* Level 7 */
+,{id:"romans16-greeters",testament:"NT",category:"Epistles",prompt:"Name one of the eight individuals sending greetings in Romans 16:21–23.",reference:"Romans 16:21–23",explanation:"Romans closes with greetings from several people involved with Paul and the church. Tertius identifies himself as the person who wrote down the letter.",answers:{1:[["Timothy", "Timotheus"]],2:["Gaius", "Jason", "Lucius"],3:[["Sosipater", "Sosipatros"], "Tertius", "Erastus", "Quartus"]}}
+,{id:"colossians-greeters",testament:"NT",category:"Epistles",prompt:"Name one of the six individuals who send greetings in Colossians 4:10–14.",reference:"Colossians 4:10–14",explanation:"Paul records greetings from fellow workers and friends. Epaphras is described as praying for the Colossians, showing care for their growth.",answers:{1:[["Luke", "Lucas"], ["Mark", "Marcus", "John Mark"]],2:["Aristarchus", "Epaphras"],3:["Demas", ["Jesus called Justus", "Justus", "Jesus Justus"]]},clarify:{"jesus": "Which Jesus? Colossians names Jesus called Justus — add “Justus.”", "barnabas": "Barnabas is mentioned in Colossians 4:10, but he does not send greetings there — try one who does."}}
+/* Level 8 */
+,{id:"living-creatures-likenesses",testament:"NT",category:"Imagery",prompt:"Name one of the four likenesses used for the living creatures in Revelation 4:7.",reference:"Revelation 4:7",explanation:"John describes the creatures by visible likenesses in his throne-room vision. The question does not assign speculative meanings to the images.",answers:{1:["Lion", ["Eagle", "flying eagle"]],2:[["Human face", "man", "face of a man", "human", "face like a man"]],3:[["Calf", "young ox", "ox"]]}}
+,{id:"revelation-tribes",testament:"NT",category:"Imagery",prompt:"Name one of the twelve tribes listed in Revelation 7:5–8.",reference:"Revelation 7:5–8",explanation:"The passage names twelve tribes within the account of the sealing. This is the list as written, without deciding contested interpretations of the vision.",answers:{1:[["Judah", "Juda"], "Joseph", "Benjamin"],2:["Reuben", "Levi", ["Simeon", "Symeon"], ["Manasseh", "Manasses"]],3:["Gad", ["Asher", "Aser"], ["Naphtali", "Nephthalim", "Nephtali"], ["Issachar", "Isachar"], ["Zebulun", "Zabulon", "Zebulon"]]},clarify:{"dan": "That tribe is not in Revelation 7:5–8 as written — try one of the twelve listed there.", "ephraim": "That tribe is not in Revelation 7:5–8 as written — try one of the twelve listed there."}}
+,{id:"lamb-worthy",testament:"NT",category:"Promises",prompt:"Name one of the seven things the Lamb is declared worthy to receive in Revelation 5:12.",reference:"Revelation 5:12",explanation:"The heavenly declaration honors the Lamb who was slain. The passage centers worship on Christ, not the achievements of the player.",answers:{1:["Glory", ["Honor", "honour"], "Power"],2:["Wisdom", ["Strength", "might"]],3:[["Wealth", "riches"], ["Blessing", "blessings"]]}}
+];
+const STEPS=7; /* seven questions make one ascent, whatever the bank size */
+const QUESTION_BY_ID=new Map(QUESTION_BANK.map(q=>[q.id,q]));
+/* Study checks: the GPT follow-up for every merged question,
+   including the eight folded into existing questions. Shown in
+   the reveal, unscored, free to retry — Leap is never gated. */
+const QUESTION_FOLLOW_UPS={
+"jacob-sons":{"type": "retrieval", "prompt": "Which mother does the passage name for Joseph and Benjamin?", "choices": ["Leah", "Rachel", "Bilhah", "Zilpah"], "correct": 1, "reference": "Genesis 35:24"},
+"tabernacle-metals":{"type": "understanding", "prompt": "What kind of heart was to motivate the offering?", "choices": ["A willing heart", "Fear of losing status", "A desire to defeat others"], "correct": 0, "reference": "Exodus 25:2–3"},
+"twelve-spies":{"type": "connection", "prompt": "Which pairing identifies the same person in the list and its closing note?", "choices": ["Caleb and Joshua", "Hoshea and Joshua", "Gaddi and Gaddiel"], "correct": 1, "reference": "Numbers 13:8,16"},
+"gerizim-tribes":{"type": "retrieval", "prompt": "Which mountain was assigned to the group pronouncing the curse?", "choices": ["Mount Sinai", "Mount Ebal", "Mount Nebo"], "correct": 1, "reference": "Deuteronomy 27:12–13"},
+"japheth-sons":{"type": "understanding", "prompt": "What relationship does this list establish between Japheth and the seven named men?", "choices": ["He was their father", "He was their brother", "He was their king"], "correct": 0, "reference": "Genesis 10:2"},
+"naomi-family":{"type": "connection", "prompt": "Which relationship connects Mahlon and Chilion?", "choices": ["They were brothers", "They were father and son", "They were unrelated kings"], "correct": 0, "reference": "Ruth 1:1–2"},
+"saul-sons":{"type": "retrieval", "prompt": "Which of Saul’s daughters is identified as the younger?", "choices": ["Merab", "Michal", "Naomi"], "correct": 1, "reference": "1 Samuel 14:49"},
+"david-hebron-sons":{"type": "understanding", "prompt": "What determines membership in this six-person list?", "choices": ["Birth in Hebron", "Birth in Bethlehem", "Service as priests"], "correct": 0, "reference": "1 Chronicles 3:1–3"},
+"naaman-valuables":{"type": "connection", "prompt": "Which official was the accompanying letter addressed to?", "choices": ["The king of Israel", "The king of Egypt", "The high priest"], "correct": 0, "reference": "2 Kings 5:5–6"},
+"judges6-invaders":{"type": "retrieval", "prompt": "When does the verse say the groups came against Israel?", "choices": ["After Israel sowed crops", "During the temple dedication", "After the exile ended"], "correct": 0, "reference": "Judges 6:3"},
+"job-daughters":{"type": "retrieval", "prompt": "Which daughter is named third?", "choices": ["Jemimah", "Keziah", "Keren-happuch"], "correct": 2, "reference": "Job 42:14"},
+"psalm148-praise":{"type": "understanding", "prompt": "What is the purpose of the creation imagery in the psalm?", "choices": ["To call creation to praise the Lord", "To identify a battle site", "To rank trees by value"], "correct": 0, "reference": "Psalm 148:7–9"},
+"wisdom-treasure":{"type": "connection", "prompt": "What is presented as more valuable than these treasures?", "choices": ["Wisdom", "A larger treasure chest", "Popularity"], "correct": 0, "reference": "Proverbs 3:13–15"},
+"ecclesiastes-seasons":{"type": "retrieval", "prompt": "Which action is paired with planting?", "choices": ["Healing", "Uprooting", "Being born"], "correct": 1, "reference": "Ecclesiastes 3:2"},
+"song-aromatics":{"type": "understanding", "prompt": "What kind of imagery links the listed items?", "choices": ["Fragrance and garden imagery", "Military ranks", "City gates"], "correct": 0, "reference": "Song of Solomon 4:12–14"},
+"isaiah-spirit-qualities":{"type": "connection", "prompt": "In the opening image, from whose family line does the promised figure come?", "choices": ["Jesse", "Aaron", "Pharaoh"], "correct": 0, "reference": "Isaiah 11:1–2"},
+"jeremiah-kings":{"type": "retrieval", "prompt": "In whose reign did the text say the word first came to Jeremiah?", "choices": ["Josiah", "Jehoiakim", "Zedekiah"], "correct": 0, "reference": "Jeremiah 1:2–3"},
+"daniel-original-names":{"type": "understanding", "prompt": "Why can two different names identify the same person in this passage?", "choices": ["The Babylonian official gave them new names", "They were twins", "The passage lists eight individuals"], "correct": 0, "reference": "Daniel 1:6–7"},
+"haggai-stirred":{"type": "connection", "prompt": "What shared work followed the Lord stirring them?", "choices": ["Work on the house of the Lord", "Construction of a royal palace", "A journey to Egypt"], "correct": 0, "reference": "Haggai 1:14"},
+"zechariah-do-not-oppress":{"type": "understanding", "prompt": "Which response is consistent with the passage’s command?", "choices": ["Show compassion and refuse oppression", "Ignore people in need", "Favor personal gain over justice"], "correct": 0, "reference": "Zechariah 7:9–10"},
+"magi-gifts":{"type": "retrieval", "prompt": "Who was the child’s mother named in the verse?", "choices": ["Elizabeth", "Mary", "Martha"], "correct": 1, "reference": "Matthew 2:11"},
+"transfiguration-disciples":{"type": "connection", "prompt": "Which relationship is explicitly stated between James and John?", "choices": ["They were brothers", "They were father and son", "They were unrelated"], "correct": 0, "reference": "Matthew 17:1"},
+"mark15-women":{"type": "understanding", "prompt": "What shared role do these three women have in this verse?", "choices": ["They watched from a distance", "They sentenced Jesus", "They selected the disciples"], "correct": 0, "reference": "Mark 15:40"},
+"luke10-travelers":{"type": "understanding", "prompt": "What distinguished the Samaritan’s response in these verses?", "choices": ["He showed compassion", "He passed by", "He ignored the man"], "correct": 0, "reference": "Luke 10:31–33"},
+"bethany-supper-people":{"type": "connection", "prompt": "Which pairing matches a person to an action in the passage?", "choices": ["Martha — anointed Jesus’ feet", "Mary — anointed Jesus’ feet", "Lazarus — served the meal"], "correct": 1, "reference": "John 12:1–3"},
+"acts2-practices":{"type": "understanding", "prompt": "What does the verse emphasize about these practices?", "choices": ["They continued in them steadfastly", "They performed them only once", "They competed for recognition"], "correct": 0, "reference": "Acts 2:42"},
+"acts6-seven":{"type": "connection", "prompt": "What two activities did the apostles say they would continue in?", "choices": ["Prayer and ministry of the Word", "Trading and travel", "Building and farming"], "correct": 0, "reference": "Acts 6:3–5"},
+"acts16-stops":{"type": "retrieval", "prompt": "Which place was reached the day after Samothrace?", "choices": ["Troas", "Neapolis", "Philippi"], "correct": 1, "reference": "Acts 16:11–12"},
+"acts17-places":{"type": "connection", "prompt": "At which named place does the text mention a synagogue?", "choices": ["Amphipolis", "Apollonia", "Thessalonica"], "correct": 2, "reference": "Acts 17:1–2"},
+"acts20-companions":{"type": "understanding", "prompt": "Which two of these companions are identified as being from Thessalonica?", "choices": ["Aristarchus and Secundus", "Timothy and Gaius", "Tychicus and Trophimus"], "correct": 0, "reference": "Acts 20:4"},
+"romans16-greeters":{"type": "retrieval", "prompt": "Who identifies himself as the one who wrote down the letter?", "choices": ["Timothy", "Tertius", "Erastus"], "correct": 1, "reference": "Romans 16:22"},
+"fruit-of-spirit":{"type": "understanding", "prompt": "How does Paul describe the nine qualities collectively?", "choices": ["Fruit of the Spirit", "Titles of church leaders", "Rewards for quiz performance"], "correct": 0, "reference": "Galatians 5:22–23"},
+"gifts-of-spirit":{"type": "connection", "prompt": "Which source does the passage repeatedly associate with these gifts?", "choices": ["The same Spirit", "Different earthly rulers", "Personal wealth"], "correct": 0, "reference": "1 Corinthians 12:8–10"},
+"colossians-greeters":{"type": "understanding", "prompt": "Which person is described as striving for them in prayer?", "choices": ["Mark", "Epaphras", "Demas"], "correct": 1, "reference": "Colossians 4:12–13"},
+"hebrews-faith":{"type": "retrieval", "prompt": "What unnamed group is mentioned after these six individuals?", "choices": ["The prophets", "The kings of Rome", "The priests of Egypt"], "correct": 0, "reference": "Hebrews 11:32"},
+"seven-churches":{"type": "retrieval", "prompt": "How many churches are specifically named as recipients?", "choices": ["Three", "Seven", "Twelve"], "correct": 1, "reference": "Revelation 1:11"},
+"living-creatures-likenesses":{"type": "understanding", "prompt": "What does the text describe using these four comparisons?", "choices": ["The appearance of the living creatures", "The colors of horses", "The names of cities"], "correct": 0, "reference": "Revelation 4:7"},
+"seven-seals":{"type": "connection", "prompt": "Which color is associated with the fourth horse in the passage?", "choices": ["White", "Black", "Pale"], "correct": 2, "reference": "Revelation 6:7–8"},
+"revelation-tribes":{"type": "retrieval", "prompt": "How many from each listed tribe are described as sealed?", "choices": ["1,000", "12,000", "144,000"], "correct": 1, "reference": "Revelation 7:5–8"},
+"lamb-worthy":{"type": "understanding", "prompt": "Who is declared worthy to receive these things?", "choices": ["The Lamb who was slain", "The player", "The seven churches"], "correct": 0, "reference": "Revelation 5:12"},
+"jonah-appointed":{"type": "connection", "prompt": "What did God appoint to shade Jonah, before the worm came?", "choices": ["A plant", "A tent", "A cloud"], "correct": 0, "reference": "Jonah 4:6–7"},
+};
+/* ===== Level-based rarity: every question is tagged to one of the
+   eight levels of ascension, and its type deepens as the climb
+   rises — recall at the Lands, history in the Kingdoms, principles
+   and imagery in the Gardens, prophecy context in the Mountains,
+   parables and teachings on the Shores, missions on the Roads,
+   epistles and cross-references in the Cities, and imagery and
+   promises at the Horizon. Rarity (tier 1 familiar, 2 less
+   familiar, 3 discovery) stays distinct from this difficulty:
+   a higher level asks a deeper kind of question, and within any
+   question a rarer answer still shines brighter. ===== */
+const LEVEL_QUESTION_META=[
+{name:'The Lands of Beginning',type:'Names & Places · Recall'},
+{name:'The Kingdoms',type:'History & Relationships'},
+{name:'The Gardens of Wisdom',type:'Principles & Imagery'},
+{name:'The Mountains of Prophecy',type:'Prophecy & Context'},
+{name:'The Shores of Discipleship',type:'Parables & Teachings of Jesus'},
+{name:'The Roads of Commission',type:'Missions & Decisions'},
+{name:'The Cities of Fellowship',type:'Epistles & Cross-References'},
+{name:'The Horizon of Hope',type:'Imagery & Promises'}];
+const QUESTION_LEVELS={
+'pentateuch':0,'jacob-sons':0,'ot-women':0,'exodus-people':0,'plagues':0,
+'ten-commandments':0,'genesis1':0,'mountains':0,'abraham-places':0,
+'ot-books':1,'judges':1,'kings':1,'daniel-people':1,'esther-people':1,
+'nations':1,'joshua-cities':1,
+'tabernacle':2,'feasts':2,'instruments':2,'offerings':2,'wisdom-books':2,
+'psalm23-images':2,'god-images-psalms':2,
+'prophets':3,'minor-prophets':3,'prophet-nations':3,'daniel-visions':3,
+'isaiah-kings':3,
+'apostles':4,'beatitudes':4,'i-am':4,'gospel-women':4,'gospel-places':4,
+'resurrection-witnesses':4,'genealogy':4,'parables':4,'crucifixion-people':4,
+'acts6-seven':5,'paul-cities':5,'acts-people':5,'paul-companions':5,
+'nt-rulers':5,'baptized-acts':5,'acts-sent':5,
+'fruit-of-spirit':6,'nt-books':6,'paul-letters':6,'gifts-of-spirit':6,
+'armor-of-god':6,'paul-churches':6,'colossians-virtues':6,
+'seven-churches':7,'new-jerusalem':7,'throne-revelation':7,
+'jesus-names-revelation':7,'promises-new-creation':7,
+/* generated expansion, four per level */
+'noah-sons':0,'eden-things':0,'genesis-places':0,'moses-family':0,
+'david-family':1,'kingdom-capitals':1,'ruth-people':1,'samuel-people':1,
+'proverbs-creatures':2,'ecclesiastes-seasons':2,'job-friends':2,'song-images':2,
+'isaiah-child-names':3,'jeremiah-signs':3,'ezekiel-visions':3,'prophet-confronted-kings':3,
+'jesus-healed':4,'jesus-family':4,'sermon-mount':4,'last-supper':4,
+'pentecost-peoples':5,'jerusalem-council':5,'acts-prisoners':5,'acts-women':5,
+'corinthians-love':6,'hebrews-faith':6,'james-teaching':6,'romans16-people':6,
+'seven-seals':7,'heaven-worship':7,'overcomer-promises':7,'revelation-sevens':7,
+/* GPT expansion merged, deduplicated */
+'tabernacle-metals':0,'twelve-spies':0,'gerizim-tribes':0,'japheth-sons':0,'naomi-family':1,'saul-sons':1,'david-hebron-sons':1,'naaman-valuables':1,'judges6-invaders':1,'job-daughters':2,'psalm148-praise':2,'wisdom-treasure':2,'song-aromatics':2,'isaiah-spirit-qualities':3,'jeremiah-kings':3,'daniel-original-names':3,'haggai-stirred':3,'zechariah-do-not-oppress':3,'magi-gifts':4,'transfiguration-disciples':4,'mark15-women':4,'luke10-travelers':4,'bethany-supper-people':4,'acts2-practices':5,'acts16-stops':5,'acts17-places':5,'acts20-companions':5,'romans16-greeters':6,'colossians-greeters':6,'living-creatures-likenesses':7,'revelation-tribes':7,'lamb-worthy':7,'jonah-appointed':3};
+QUESTION_BANK.forEach(q=>{q.level=QUESTION_LEVELS[q.id]??0;
+q.qtype=LEVEL_QUESTION_META[q.level].type});
+try{const bc=document.getElementById('bankCount');
+if(bc)bc.textContent=QUESTION_BANK.length}catch(e){}
+function questionLevelMeta(q){return LEVEL_QUESTION_META[q?q.level:0]}
+const TIER_NAMES={1:'familiar',2:'less familiar',3:'discovery'};
+function exampleAnswers(question){return[1,2,3].map(tier=>{
+const first=question.answers[tier][0];
+return TIER_NAMES[tier]+': '+(Array.isArray(first)?first[0]:first)}).join(' · ')}
+
+/* ===== Lesson 6: the daily set is seeded by the date and level =====
+   Same date and same level of ascension, same seven questions;
+   tomorrow, a new set. The draw ascends: each step targets a
+   level around where the player stands, rising as the stones
+   rise, so question types deepen through a single climb and
+   across the whole journey from Lands to Horizon. */
+function hashSeed(text){let h=2166136261;
+for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}
+return h>>>0}
+function seededRandom(seedText){let a=hashSeed(seedText);
+return function(){a|=0;a=a+0x6D2B79F5|0;
+let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
+return((t^t>>>14)>>>0)/4294967296}}
+function shuffled(ids,random){const out=ids.slice();
+for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));
+[out[i],out[j]]=[out[j],out[i]]}return out}
+/* Ascending draw: the seven steps rise through the levels around
+   where the player stands. Early stones ask the shallower types,
+   later stones the deeper ones, so rarity and difficulty climb
+   together without ever locking Scripture. A player at the Lands
+   climbs 0,0,0,0,1,1,2; a player at the Horizon climbs 5,6,7,7,7,7,7. */
+const STEP_LEVEL_OFFSETS=[-2,-1,0,0,1,1,2];
+function targetLevelForStep(playerLevel,step){
+return Math.max(0,Math.min(7,playerLevel+STEP_LEVEL_OFFSETS[step]))}
+function playerLevel(){try{return levelIndexFor(loadMapLight())}catch(e){return 0}}
+function drawAscending(random,level){
+const used=new Set(),ids=[];
+for(let step=0;step<STEPS;step++){
+const target=targetLevelForStep(level,step);
+let picked=null;
+/* nearest level with an unused question wins, preferring upward
+   on a tie so the climb never dips when it can rise */
+for(let dist=0;dist<8&&!picked;dist++){
+for(const cand of (dist?[target+dist,target-dist]:[target])){
+if(cand<0||cand>7)continue;
+const pool=shuffled(QUESTION_BANK.filter(q=>q.level===cand&&!used.has(q.id))
+.map(q=>q.id),random);
+if(pool.length){picked=pool[0];break}}}
+if(!picked)picked=QUESTION_BANK.find(q=>!used.has(q.id)).id;
+used.add(picked);ids.push(picked)}
+return ids}
+function dailyQuestionIds(dateKey){
+/* Same date and same level, same ascending set; tomorrow, a new
+   set. The player's current level shapes the pool, so clearing
+   fog genuinely deepens tomorrow's climb. */
+return drawAscending(seededRandom('faithrace-day-'+dateKey+'-level-'+playerLevel()),
+playerLevel())}
+/* Progress saved before the bank existed pointed at these seven
+   questions in this order; migration keeps that history intact. */
+const LEGACY_QUESTION_IDS=['acts6-seven','apostles','pentateuch','prophets',
+'paul-cities','seven-churches','fruit-of-spirit'];
+
+function normalizeAnswer(value){let s=String(value??'').normalize('NFKD')
+.replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’‘`]/g,"'")
+.replace(/&/g,' and ').replace(/[-‐‑‒–—_]+/g,' ')
+.replace(/[^a-z0-9\s']/g,' ').replace(/'s(?=\s|$)/g,'').replace(/'/g,'')
+.replace(/\s+/g,' ').trim()
+.replace(/\b1st\b/g,'1').replace(/\b2nd\b/g,'2').replace(/\b3rd\b/g,'3')
+.replace(/^(?:a\s+)?time to\s+/,'')
+.replace(/^(?:parable of\s+)?the\s+/,'').replace(/^parable of\s+/,'')
+.replace(/^(?:saint|st)\s+/,'').replace(/\s+(?:saint|st)\s+/g,' ')
+.replace(/^(?:the\s+)?book of\s+/,'');
+let prev;do{prev=s;
+s=s.replace(/^(?:king|queen|prince|princess|prophet|prophetess|apostle|disciple|mount|mt)\s+/,'')
+}while(s!==prev&&s.includes(' '));
+s=s.replace(/^of\s+/,'').replace(/\s+the\s+(?:king|queen|prophet|apostle)$/,'');
+return s.split(' ').filter(w=>w&&w!=='the'&&w!=='a'&&w!=='an').join(' ')}
+const ANSWER_MAPS=new Map(QUESTION_BANK.map(question=>{const map=new Map();
+[1,2,3].forEach(tier=>question.answers[tier].forEach(entry=>{
+(Array.isArray(entry)?entry:[entry]).forEach(name=>{
+const key=normalizeAnswer(name);
+if(key)map.set(key,Math.max(map.get(key)||0,tier))})}));
+return[question.id,map]}));
+function lookupTier(questionId,normalized){
+return ANSWER_MAPS.get(questionId)?.get(normalized)||0}
+/* Grouped entries (display + every spelling) for this question
+   only, plus every accepted spelling in the bank: a typed word
+   that is exactly right somewhere else is a real, distinct answer
+   (Elisha, Judas), never a typo of a near name here. */
+const ANSWER_ENTRIES=new Map(),GLOBAL_ANSWER_KEYS=new Set();
+QUESTION_BANK.forEach(question=>{const byDisplay=new Map();
+[1,2,3].forEach(tier=>question.answers[tier].forEach(entry=>{
+const names=Array.isArray(entry)?entry:[entry];
+const display=String(names[0]),key=normalizeAnswer(display);
+let rec=byDisplay.get(key);
+if(!rec){rec={display,tier,aliases:new Map()};byDisplay.set(key,rec)}
+rec.tier=Math.max(rec.tier,tier);
+names.forEach(name=>{const n=normalizeAnswer(name);
+if(n){if(!rec.aliases.has(n))rec.aliases.set(n,String(name));
+GLOBAL_ANSWER_KEYS.add(n)}})}));
+ANSWER_ENTRIES.set(question.id,[...byDisplay.values()].map(rec=>({
+display:rec.display,tier:rec.tier,
+aliases:[...rec.aliases].map(([n,raw])=>({n,raw}))})))});
+/* Known confusable people: never fuzzy one into the other, even
+   though the did-you-mean confirmation would catch it. */
+const CONFUSABLE={saul:'paul',paul:'saul',judah:'judas',judas:'judah',
+elijah:'elisha',elisha:'elijah',simon:'simeon',simeon:'simon',
+jonah:'john',john:'jonah',mary:'martha',martha:'mary',
+isaac:'isaiah',isaiah:'isaac',samson:'samuel',samuel:'samson',
+joseph:'joses',joses:'joseph',anna:'annas',annas:'anna',
+herod:'herodias',herodias:'herod'};
+const GENERIC_TOKENS=new Set(('the of mother father son daughter brother '+
+'sister king queen prophet apostle mount book first second third lord '+
+'god christ spirit holy feast day house land city river sea mountain '+
+'valley gate stone light word name people men women man woman '+
+'you shall not do who those for and with from into upon over under '+
+'more no all neither there their they them his her its this that '+
+'what when where which will would can could make made be is are was '+
+'were have has had one two three four five six seven eight nine ten '+
+'twelve new great good').split(' '));
+function pluralVariants(n){const v=[];if(n.length<4)return v;
+if(/ies$/.test(n))v.push(n.slice(0,-3)+'y');
+if(/es$/.test(n))v.push(n.slice(0,-2));
+if(/s$/.test(n)&&!/ss$/.test(n))v.push(n.slice(0,-1));
+else{v.push(n+'s');if(/(?:s|x|z|ch|sh)$/.test(n))v.push(n+'es')}
+return v}
+/* Damerau distance: a swapped pair of letters is one typo. */
+function editDistance(a,b){const m=a.length,n=b.length;
+const d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+for(let j=0;j<=n;j++)d[0][j]=j;
+for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+const cost=a[i-1]===b[j-1]?0:1;
+d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+cost);
+if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])
+d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}
+return d[m][n]}
+function matchAnswer(question,normalized){
+if(!question||!normalized)return{kind:'none'};
+const exact=lookupTier(question.id,normalized);
+if(exact)return{kind:'exact',tier:exact};
+for(const variant of pluralVariants(normalized)){
+const tier=lookupTier(question.id,variant);
+if(tier)return{kind:'exact',tier}}
+if(question.clarify&&question.clarify[normalized])
+return{kind:'clarify',message:question.clarify[normalized]};
+const entries=ANSWER_ENTRIES.get(question.id)||[];
+/* A bare name that belongs to full names here ("Mary", "John"):
+   one owner suggests, several ask which — never a silent miss. */
+if(!normalized.includes(' ')&&normalized.length>=3&&
+!GENERIC_TOKENS.has(normalized)){
+const hits=[];
+entries.forEach(entry=>{const alias=entry.aliases
+.filter(a=>a.n!==normalized&&a.n.split(' ').includes(normalized))
+.sort((x,y)=>x.n.length-y.n.length)[0];
+if(alias)hits.push({display:alias.raw,tier:entry.tier})});
+if(hits.length===1&&normalized.length>=4)
+return{kind:'suggest',candidates:hits};
+/* Several owners: ask which only for people, where a bare name
+   is genuinely ambiguous (which Mary?). A shared adjective in a
+   teaching answer ("lost…") must not become a recognition menu. */
+if(hits.length>1&&question.category==='People')
+return{kind:'ambiguous',
+candidates:hits.slice(0,4),overflow:hits.length>4}}
+/* Fuzzy gate: short names never fuzzy, a real answer from
+   elsewhere never fuzzy, confusables never fuzzy. A suggestion
+   still needs the player's Yes — it is never scored silently. */
+const compact=normalized.replace(/ /g,'');
+if(compact.length<5||GLOBAL_ANSWER_KEYS.has(normalized)||
+GENERIC_TOKENS.has(compact))
+return{kind:'none'};
+const scored=[];
+entries.forEach(entry=>{let best=Infinity;
+entry.aliases.forEach(alias=>{
+/* Full spellings, plus their long words ("magdalne" finds Mary
+   Magdalene). An exact shared word is the token gate's call,
+   already made above — fuzzy must not reopen it as a menu. */
+const targets=[{t:alias.n.replace(/ /g,''),full:true},
+...alias.n.split(' ').filter(t=>t.length>=5&&
+!GENERIC_TOKENS.has(t)).map(t=>({t,full:false}))];
+targets.forEach(({t:target,full})=>{
+if(target.length<5||target===compact||
+CONFUSABLE[compact]===target)return;
+const threshold=target.length<=6?1:target.length<=9?2:3;
+const prefix=full&&!normalized.includes(' ')&&
+target.startsWith(compact)&&compact.length>=target.length*.55;
+if(Math.abs(target.length-compact.length)>threshold&&!prefix)return;
+let dist=editDistance(compact,target);
+if(prefix)dist=Math.min(dist,1);
+if(dist<=threshold)best=Math.min(best,dist)})});
+if(best<Infinity)scored.push({display:entry.display,
+tier:entry.tier,score:best})});
+if(!scored.length)return{kind:'none'};
+scored.sort((x,y)=>x.score-y.score);
+const tied=scored.filter(c=>c.score===scored[0].score);
+return{kind:'suggest',candidates:tied.slice(0,3)}}
+/* MATCH-ENGINE-END */
+const SKINS=['#ffe0bd','#f2c79b','#d99e6a','#b87a4a','#8a5a33','#5d3a20'];
+const ROBES=['#7a4a2a','#c9a86a','#5d6b35','#33526b','#7a2f2f','#e8ddc4'];
+const ROBE_NAMES=['Clay','Sand','Olive','River','Wine','Linen'];
+let traveler=loadTraveler();
+function loadTraveler(){const parsed=readJSON('faithrace:traveler');
+const v=parsed.value&&typeof parsed.value==='object'?parsed.value:{};
+const pick=(arr,val,def)=>arr.includes(val)?val:def;
+/* Hairstyles and hair color were removed: every traveler now wears
+   the shepherd's head cloth, so any saved hair fields are simply
+   dropped and the traveler migrates to the cloth, keeping their
+   skin tone and robe. */
+let robe=pick(ROBES,v.robe,ROBES[1]);
+/* Saves from before the model redesign only ever held the old
+   defaults (the creator could not be reached), so carry the old
+   clay robe default into the model's sand robe. Anyone who picks
+   clay in the creator now keeps it, because saving stamps a
+   version. */
+if(v.v!==2&&v.v!==3&&robe===ROBES[0])robe=ROBES[1];
+return{skin:pick(SKINS,v.skin,SKINS[2]),robe}}
+function saveTraveler(){store.set('faithrace:traveler',
+JSON.stringify({...traveler,v:3}));paintTravelers()}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);
+const cl=v=>Math.max(0,Math.min(255,v));
+return `rgb(${cl((n>>16)+amt)},${cl(((n>>8)&255)+amt)},${cl((n&255)+amt)})`}
+const TRAVELER_BASE=["", "", "", "", "", "", "", "", "", "..................SSSSSSSSSSSSSSSSS", ".................SLLLSSSSSSSSSSSSSD", ".................SLLLSSSSSSSSSSSSSD", ".................SLLSSSSSSSSSSSSSSD", ".................SLSSSSSSSSSSSSSSSD", ".................SLSSSSSSSSSSSSSSSD", ".............OOO.SSSEEEEEEESSSSSEEEED", "............OLLSOSSSEEEEEEESSSSSEEEED", "............OLSSOSLSSSSSSSSSSSSSSSD", "............ODSSOSLSSSSSSSSSSSSSSSD", ".............OOO.SLSSSEEESSSSSSSEEESD", ".................SLSSSEEESSSSSSSEEESD", ".................SLSSSEEESSSSSSSEEESD", ".................SLSSSSSSSSSSSDSSSD", ".................SLSSSSSSSSSSDDSSSD", "..................SSSSSSSSSSSSSSD", "...................SSSSSSSSSXXXSSD", ".....................SSSSSSSSSSD", ".......................DDDDDDD", "........................SSSSSS", ".................OOOOOOOOOOOOOOOOO", ".............OOQQQQOORRRRRRRRRROOrrrrOO", "............OQQQQOORRRRRRRRRRRROORrrrrO", "............OQkQQOORrRRAARRRRRROORrrrrO", "............OQkORRRORrRRRAARRRRROORrrrO", "...........OOQkORROORrRRRRAARRROORrrOO", "...........OQkORROORrRRRRRAARRROOOORrO", "...........OQkORROORrRRRRRRAARROOSSSO", "...........OQkORROORrRRRRRRRAARROOSSSSO", "...........OQQORROORrRRRRRRRRAAROOOSSSO", "...........OOOOOOORrRRRRRRRRRAAOOOROO", "............OQQO..ORrRRRRRRRRRAAOOO", "............OQQO..ORrRRRRRRRRRRAOOO", "..........OSSSSSSOObbbbbbbbbbbbbbbO", "..........OSLLSSSOOGGGObbbbbbbbbbO", "..........OSLLSSSOORrRRRRRRRRRRRROO", "..........OSSSSSSOORrRRRRRRRRRRRROBBBBO", "..........ODSSSSDOORrRRRRRRRRRRRROBbbBO", "...........OOOOOOORrRRRRRRRRRRRRROBGBBO", "................OGGGGGGGGGGGGGGGGBbbBO", "...............OQQQQQQQQQQQQQQQQOBBBO", "...............OOOOOOOOOOOOOOOOO.OOOOO", "..................SSSSSO...SSSSSO", "..................SLSSSO...SLSSSO", "..................SLSSSO...SLSSSO", "..................SDSSSO...SDSSSO", "..................SSSSSO...SSSSSO", ".................ObbbOO...ObbbOO", "................OSSSOSO..OSSSOSSSO", "...............OFFFFFFFFOFFFFFFFFFFO", "...............OOOOOOOOOOOOOOOOOOOOO"];
+const TRAVELER_CLOTH=["", "....................OOOOOOOOOOOO", ".................OOCCCCCCCCCCCCCCOO", "...............OCCCCCCCCCCCCCCCCCCOO", "..............OCCCCcCCCCCCCCCCCCCCCCO", ".............OCCCCCCCCCCCCCCCCCCCCCCO", ".............OCCCCCCCCCCCCCCCCCCCCCCcO", "............OCCCCCCCCCCCCCCCCCCCCCCCcO", "............OCCCCCCCCCCCCCCCCCCCCCCCcO", "............OCCCCCCCCCCCCCCCCCCCCCCcO", "............OCCCCCCCCCCCCCCCCCCCCCcO", "............OAAAAAAAAAAAAAAAAGAAAOO", "............OAGAAAGAAAGAAAGAAAGAAOA", "............OCCCO.................OCCOO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OCCCO..................OCCO", "............OOOOO..................OOOO"];
+const TRAVELER_STAFF=["", "", "", "", ".....................................OOOOO", "....................................OWwWWO", "....................................OWwOOWO", "....................................OWO..OWO", "....................................OWO..OWO", ".....................................OO..OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO", ".........................................OWO"];
+const TRAVELER_GRIP=[".......................................OSSSO", ".......................................OSSSSO", ".......................................OSSDSO", "........................................OOOO"]; // rows 38-41
+function drawTraveler(cv,look,anim){if(!cv)return;
+const c=cv.getContext('2d'),u=cv.width/48;
+c.clearRect(0,0,cv.width,cv.height);
+const t=Object.assign({},traveler,look||{});
+const pal={O:'#2a1a0e',E:'#1c1108',A:'#a03a2a',G:'#e8b64c',
+C:'#f0e6cc',c:'#d9c9a3',W:'#7a4a26',w:'#a57643',B:'#8a5a33',
+b:'#5f3d1e',F:'#6e4522',Q:'#4a4a2a',k:'#5d5d38',
+S:t.skin,L:shade(t.skin,26),D:shade(t.skin,-34),X:shade(t.skin,-58),
+R:t.robe,r:shade(t.robe,30),q:shade(t.robe,-34)};
+const bob=anim?anim.bob||0:0,sway=anim?anim.sway||0:0;
+/* Pose library on the cloth shepherd: idle (bob/blink), crouch,
+   launch, rise, apex, descent, land, celebrate, study. Poses are
+   deterministic transforms around the feet — squash, stretch,
+   and tilt — plus staff sway, closed joyful eyes, celebration
+   sparkles, and an open book for study. No physics, no fall. */
+const pose=(anim&&anim.pose)||'idle';
+const POSES={idle:{sx:1,sy:1,tilt:0,dy:0},
+crouch:{sx:1.1,sy:.82,tilt:.06,dy:2},
+launch:{sx:.9,sy:1.14,tilt:-.1,dy:-2},
+rise:{sx:.94,sy:1.08,tilt:-.14,dy:0},
+apex:{sx:1,sy:1.02,tilt:0,dy:0},
+descent:{sx:.96,sy:1.05,tilt:.14,dy:0},
+land:{sx:1.14,sy:.8,tilt:0,dy:2},
+celebrate:{sx:1,sy:1.04,tilt:-.05,dy:-3},
+study:{sx:1,sy:.97,tilt:.04,dy:1}};
+const P=POSES[pose]||POSES.idle;
+const dir=(anim&&anim.dir)||1;
+c.save();
+c.translate(24*u,60*u);
+c.rotate(P.tilt*dir+((anim&&anim.tilt)||0));
+c.scale(P.sx,P.sy);
+c.translate(-24*u,-60*u);
+const map=(rows,dx,dy)=>{rows.forEach((row,y)=>{
+for(let x=0;x<row.length;x++){const col=pal[row[x]];
+if(col){c.fillStyle=col;c.fillRect(x*u+dx,y*u+dy,u,u)}}})};
+map(TRAVELER_BASE,0,bob+P.dy*u/2);
+map(TRAVELER_CLOTH,0,bob+P.dy*u/2);
+const eyesClosed=(anim&&anim.blink)||pose==='celebrate'||pose==='study';
+if(eyesClosed){/* eyelids: skin over the dot eyes, one dark line */
+c.fillStyle=pal.S;
+[[22,19],[32,19]].forEach(([x,y])=>c.fillRect(x*u,y*u+bob+P.dy*u/2,3*u,3*u));
+c.fillStyle=pal.E;
+[[22,20],[32,20]].forEach(([x,y])=>c.fillRect(x*u,y*u+bob+P.dy*u/2,3*u,u))}
+const staffLift=(pose==='celebrate'?-4:pose==='launch'||pose==='rise'?-2:0)*u;
+map(TRAVELER_STAFF,sway,bob+staffLift);
+map(TRAVELER_GRIP,0,38*u+bob+staffLift);
+if(pose==='study'){/* open book held before him */
+const by=40*u+bob;
+c.fillStyle='#6b4522';c.fillRect(14*u,by,20*u,9*u);
+c.fillStyle='#fff8e6';c.fillRect(15*u,by+u,8*u,7*u);c.fillRect(25*u,by+u,8*u,7*u);
+c.fillStyle='#a03a2a';c.fillRect(23*u,by+u,2*u,7*u);
+c.fillStyle='#8a7a5f';
+[2,4,6].forEach(r=>{c.fillRect(16*u,by+r*u,6*u,u*.6);c.fillRect(26*u,by+r*u,6*u,u*.6)})}
+c.restore();
+if(pose==='celebrate'){/* golden sparkles, deterministic pattern */
+c.fillStyle='#ffd76a';
+[[6,10],[40,8],[4,26],[42,24],[10,4],[36,16]].forEach(([x,y],i)=>{
+const tw=(anim&&anim.sparkle!==undefined)?((anim.sparkle+i)%2===0):true;
+if(tw){c.fillRect(x*u,y*u,u*1.6,u*1.6);c.fillRect((x-.7)*u,(y+.45)*u,u*3,u*.7);
+c.fillRect((x+.45)*u,(y-.7)*u,u*.7,u*3)}})}}
+
+const STUDIES=[
+{id:'contentment',theme:'Contentment in Christ',anchor:'Philippians 4:10–20',
+region:'epistles',
+quote:'I have learned, in whatsoever state I am, therewith to be content.',
+quoteRef:'Philippians 4:11 · KJV',
+discover:'What kind of strength does Paul describe in Philippians 4:13 — and what is he actually talking about in the verses around it?',
+search:'Read Philippians 4:10–20 in your Bible. Watch for both need and abundance, and for the Philippians’ partnership with Paul.',
+understand:{prompt:'In context, Philippians 4:13 is mainly about…',
+choices:['Achieving every personal ambition I set my mind to',
+'Contentment in need and in abundance, through Christ who strengthens me',
+'Being freed from all suffering in this life'],
+correct:1,
+feedback:'Paul has just said he learned contentment in hunger and in plenty (4:11–12). The strength of verse 13 is Christ sustaining him in every circumstance — not a promise of every ambition, and not escape from suffering.'},
+teachBack:'Explain Paul’s point to a friend in one or two sentences, using verses 11–13.',
+model:'Paul is not claiming he can do anything he dreams of. He is saying Christ gives him strength to be content and faithful whether he has little or much.',
+connectRef:'1 Timothy 6:6–10',
+connect:'Read 1 Timothy 6:6–10 alongside it. Both passages tie contentment to godliness and warn against the love of money — read each in its own context.',
+apply:'What circumstance today — having little, or having much — could prompt you to practice contentment in Christ?',
+openBible:'Open your Bible to Philippians 4:10–20 and note what Paul says about God’s provision, his circumstances, and the Philippians’ partnership.'},
+{id:'lamp',theme:'A Lamp for the Path',anchor:'Psalm 119:105–112',
+region:'wisdom',
+quote:'Your word is a lamp to my feet, and a light for my path.',
+quoteRef:'Psalm 119:105 · KJV',
+discover:'The psalmist calls God’s word a lamp to his feet — not a floodlight over the whole road. What difference does that make for how we walk?',
+search:'Read Psalm 119:105–112 in your Bible. Notice the oath in verse 106 and the affliction in verse 107 — the lamp shines on a hard path, not an easy one.',
+understand:{prompt:'In Psalm 119:105–112, God’s word as a lamp means…',
+choices:['God reveals the whole future so I never face uncertainty',
+'God’s word guides my next steps, even through affliction',
+'Studying replaces the need to trust God day by day'],
+correct:1,
+feedback:'A lamp shows the path at your feet. The psalmist still walks through affliction (v.107) and holds to God’s testimonies to the end (v.112) — guidance for each step, not a map of everything ahead.'},
+teachBack:'Tell a friend why “lamp to my feet” is good news on a hard week, using verses 105–107.',
+model:'God does not promise to show us everything at once. His word lights the next step, and that is enough to keep walking — even in affliction.',
+connectRef:'Proverbs 6:23',
+connect:'Read Proverbs 6:23: “the commandment is a lamp; and the law is light.” Wisdom literature returns to this picture — God’s instruction guides the walk.',
+apply:'What is one next step in front of you today where you need the lamp of God’s word rather than your own guesswork?',
+openBible:'Open your Bible to Psalm 119:105–112 and read it slowly twice. Note every verb the psalmist uses for holding to God’s word.'},
+{id:'race',theme:'Run with Patience',anchor:'Hebrews 12:1–2',
+region:'epistles',
+quote:'…let us run with patience the race that is set before us, looking unto Jesus…',
+quoteRef:'Hebrews 12:1–2 · KJV',
+discover:'FaithRace takes its name from Hebrews 12:1. But who is the runner looking at — and is this race against other believers?',
+search:'Read Hebrews 12:1–2 in your Bible, with chapter 11 behind it. The “cloud of witnesses” are the faithful who went before; the race is run looking to Jesus.',
+understand:{prompt:'Hebrews 12:1–2 teaches runners to…',
+choices:['Outrun other believers and prove their faith',
+'Lay aside every weight and sin, and run with patience looking to Jesus',
+'Run as fast as possible, since speed shows devotion'],
+correct:1,
+feedback:'The race is patient endurance, not competition or speed. We lay aside weights and the sin that clings, and we look to Jesus, “the author and finisher of our faith.”'},
+teachBack:'Explain to a friend why FaithRace has no timer and no leaderboard, using Hebrews 12:1–2.',
+model:'The race in Hebrews is not against each other and not for speed. It is patient endurance with our eyes on Jesus — so the game rewards discovery and study, never ranking.',
+connectRef:'Acts 20:32',
+connect:'Read Acts 20:32: Paul commends the church “to God, and to the word of his grace, which is able to build you up.” The word builds the runner for the race.',
+apply:'What weight — not necessarily a sin, but a distraction — could you lay aside this week to run with patience?',
+openBible:'Open your Bible to Hebrews 12:1–2 and sit with the phrase “looking unto Jesus.” Note what it says He endured, and why.'}];
+const STUDY_BY_ID=new Map(STUDIES.map(study=>[study.id,study]));
+
+/* ----- Scripture quiz: quizzed on the passage just studied -----
+   Three comprehension questions per study, answered from the anchor
+   passage. Feedback is immediate, retries are free, and nothing is
+   gated or punished — the journal below is open either way. */
+const STUDY_QUIZ={
+contentment:[
+{prompt:'What had Paul learned, in Philippians 4:11?',
+choices:['To be content in whatever state he was in',
+'To avoid needing help from anyone',
+'That wealth proves God’s favor'],correct:0,
+feedback:'“I have learned, in whatsoever state I am, therewith to be content” (4:11). Contentment was learned, in both directions.'},
+{prompt:'In context, the strength of Philippians 4:13 (“I can do all things…”) is strength for what?',
+choices:['Achieving every personal ambition',
+'Escaping all suffering in this life',
+'Being content in need and in abundance, through Christ'],correct:2,
+feedback:'Verses 11–12 set the context: hunger and plenty, need and abundance. Christ strengthens Paul to be faithful and content in every circumstance.'},
+{prompt:'How does Paul describe the Philippians’ gift in Philippians 4:15–18?',
+choices:['A payment they owed him for preaching',
+'A partnership in giving and receiving — a sacrifice well-pleasing to God',
+'Something he wished they had never sent'],correct:1,
+feedback:'Paul calls it fellowship in “giving and receiving” (4:15) and “a sacrifice acceptable, well-pleasing to God” (4:18) — partnership, not payment.'}],
+lamp:[
+{prompt:'“Thy word is a lamp unto my feet” (Psalm 119:105) pictures God’s word as…',
+choices:['Guidance for the next steps on the path',
+'A floodlight revealing the whole future at once',
+'A replacement for walking by faith'],correct:0,
+feedback:'A lamp lights the path at your feet. The psalmist still walks step by step — guidance for the next step, not a map of everything ahead.'},
+{prompt:'What does the psalmist swear to do in Psalm 119:106?',
+choices:['To never face affliction again',
+'To keep God’s righteous judgments',
+'To study only when life is easy'],correct:1,
+feedback:'“I have sworn, and I will perform it, that I will keep thy righteous judgments” (v.106) — a settled commitment to God’s word.'},
+{prompt:'When affliction comes in Psalm 119:107, what does the psalmist ask?',
+choices:['That God would remove every trial immediately',
+'Permission to set God’s word aside for a while',
+'“Quicken me, O LORD, according unto thy word”'],correct:2,
+feedback:'Afflicted “very much,” he asks God to revive him according to His word (v.107) — the lamp shines on a hard path, not an easy one.'}],
+race:[
+{prompt:'Who is the “cloud of witnesses” in Hebrews 12:1?',
+choices:['The faithful of Hebrews 11 who went before us',
+'Other believers we must outrun',
+'Spectators judging our performance'],correct:0,
+feedback:'Chapter 11 lists the faithful who endured before us. They witness to God’s faithfulness — the race is not against each other.'},
+{prompt:'Hebrews 12:1 tells runners to lay aside what?',
+choices:['Only obvious, serious sins',
+'Every weight, and the sin which so easily besets us',
+'Rest, fellowship, and joy'],correct:1,
+feedback:'Both “every weight” (distractions that slow us) and “the sin which doth so easily beset us” — then run with patience.'},
+{prompt:'According to Hebrews 12:2, Jesus endured the cross…',
+choices:['Because He had no other choice',
+'To prove His strength to the crowds',
+'For the joy set before Him, despising the shame — He is the author and finisher of our faith'],correct:2,
+feedback:'“For the joy that was set before him endured the cross, despising the shame” (12:2). We run looking unto Him, not at each other.'}]};
+function studyForDate(dateKey){const[y,m,d]=dateKey.split('-').map(Number);
+const epochDays=Math.floor(Date.UTC(y,m-1,d)/86400000);
+return STUDIES[((epochDays%STUDIES.length)+STUDIES.length)%STUDIES.length]}
+
+const REGIONS=[
+{id:'pentateuch',name:'The Lands of Beginning',
+desc:'Where the climb begins — desert trails at dawn, under clear open sky. No fog here, ever.',
+scene:'<rect width="320" height="92" fill="#bfe3f2"/><circle cx="52" cy="24" r="15" fill="#fff3cf"/><circle cx="52" cy="24" r="23" fill="#ffe08a" opacity=".45"/><path d="M0 92 L0 66 Q80 44 170 62 Q250 78 320 60 L320 92 Z" fill="#e3c98f"/><path d="M0 92 L0 80 Q120 62 320 78 L320 92 Z" fill="#c9a86a"/><path d="M196 70 L226 38 L256 70 Z" fill="#8a6238"/><path d="M226 38 L226 70 L212 70 Z" fill="#6b4522"/><path d="M118 72 q4-26-6-38" stroke="#6b4522" stroke-width="5" fill="none"/><path d="M112 34 q-22-12-34-2 M112 34 q-6-20 8-28 M112 34 q18-16 32-8 M112 34 q24-4 30 10" stroke="#5d8f43" stroke-width="6" fill="none" stroke-linecap="round"/>'},
+{id:'history',name:'The Kingdoms',
+desc:'Hills and stone settlements, banners over the rooftops — a kingdom rising above the plain.',
+scene:'<rect width="320" height="92" fill="#a8d4ec"/><path d="M0 92 L0 70 Q90 48 190 66 Q270 80 320 66 L320 92 Z" fill="#7fae56"/><g fill="#8d8271"><rect x="118" y="34" width="26" height="42"/><rect x="176" y="26" width="30" height="50"/><rect x="140" y="48" width="42" height="28"/></g><g fill="#6b6154"><rect x="114" y="28" width="34" height="9"/><rect x="172" y="20" width="38" height="9"/><rect x="136" y="42" width="50" height="9"/></g><path d="M191 20 v-14 l18 5 l-18 5" fill="#a03a2a"/><rect x="154" y="58" width="14" height="18" fill="#4a2c14"/><g fill="#fff3cf"><rect x="126" y="44" width="7" height="9"/><rect x="188" y="38" width="7" height="9"/></g>'},
+{id:'wisdom',name:'The Gardens of Wisdom',quiet:true,
+desc:'Olive groves and quiet gardens, planted for reflection and rest along the climb.',
+scene:'<rect width="320" height="92" fill="#cfeaf2"/><path d="M0 92 L0 72 Q110 56 320 70 L320 92 Z" fill="#5d8f43"/><rect x="152" y="44" width="12" height="34" fill="#6b4522"/><g fill="#33512a"><circle cx="158" cy="30" r="27"/><circle cx="126" cy="42" r="19"/><circle cx="192" cy="42" r="20"/></g><g fill="#7fae56"><circle cx="146" cy="22" r="14"/><circle cx="178" cy="30" r="12"/></g><g fill="#33512a"><circle cx="56" cy="66" r="15"/><circle cx="262" cy="64" r="17"/></g><g fill="#ffd76a"><circle cx="84" cy="78" r="3"/><circle cx="120" cy="84" r="3"/><circle cx="210" cy="80" r="3"/><circle cx="242" cy="86" r="3"/></g><g fill="#e88ca0"><circle cx="100" cy="72" r="3"/><circle cx="228" cy="72" r="3"/></g>'},
+{id:'prophets',name:'The Mountains of Prophecy',
+desc:'High mountain paths, where the air is thin, the view is wide, and the word carries far.',
+scene:'<rect width="320" height="92" fill="#9cc8e8"/><circle cx="278" cy="20" r="13" fill="#fff3cf"/><path d="M-10 92 L84 22 L150 92 Z" fill="#7d7466"/><path d="M84 22 L104 44 L86 38 L70 46 Z" fill="#f7efdb"/><path d="M96 92 L196 8 L282 92 Z" fill="#8d8271"/><path d="M196 8 L220 34 L198 27 L178 36 Z" fill="#ffffff"/><path d="M216 92 L282 40 L340 92 Z" fill="#6b6154"/><path d="M0 92 L0 82 Q160 68 320 82 L320 92 Z" fill="#5d8f43"/>'},
+{id:'gospels',name:'The Shores of Discipleship',
+desc:'Lake shores and villages, walking close behind the Teacher, step by step.',
+scene:'<rect width="320" height="92" fill="#bfe3f2"/><circle cx="46" cy="20" r="13" fill="#fff3cf"/><path d="M0 58 Q80 46 170 56 Q260 66 320 54 L320 92 L0 92 Z" fill="#5b93b8"/><path d="M0 92 L0 74 Q90 62 190 74 Q270 84 320 74 L320 92 Z" fill="#e3c98f"/><g stroke="#eaf6ff" stroke-width="3" fill="none" stroke-linecap="round"><path d="M36 64 q12-6 24 0"/><path d="M150 68 q12-6 24 0"/><path d="M248 62 q12-6 24 0"/></g><path d="M196 30 q14-14 30-10 q-8 3-10 9 q14-2 22 6 q-14 8-28 4 q-4 8-14 10 q4-8 2-13 q-8 0-12-6 q6 1 10 0Z" fill="#ffffff"/><circle cx="222" cy="27" r="2.4" fill="#2a2118"/>'},
+{id:'acts',name:'The Roads of Commission',
+desc:'Roads and coastlines carrying the good news outward, town to town and shore to shore.',
+scene:'<rect width="320" height="92" fill="#a8d4ec"/><path d="M0 92 L0 60 Q90 42 190 56 L320 44 L320 92 Z" fill="#7fae56"/><path d="M226 92 L252 54 L320 44 L320 92 Z" fill="#5b93b8"/><path d="M118 92 L158 54 L176 54 L196 92 Z" fill="#e3c98f"/><path d="M157 92 L166 56" stroke="#c9a86a" stroke-width="4" stroke-dasharray="6 6"/><rect x="96" y="38" width="6" height="34" fill="#6b4522"/><path d="M102 40 h34 l-8 7 8 7 h-34Z" fill="#8a6238"/><path d="M102 56 h-28 l8 6-8 6 h28Z" fill="#a57643"/><path d="M262 66 h34 l-7 10 h-20Z" fill="#6b4522"/><rect x="277" y="38" width="4" height="28" fill="#4a2c14"/><path d="M281 40 l18 20 h-18Z" fill="#f7efdb"/>'},
+{id:'epistles',name:'The Cities of Fellowship',study:true,
+desc:'Gathering places and lamplit paths, where believers strengthen and encourage one another.',
+scene:'<rect width="320" height="92" fill="#f2d8a8"/><path d="M0 92 L0 78 Q160 66 320 78 L320 92 Z" fill="#8a6238"/><g fill="#a57643"><rect x="52" y="38" width="34" height="44"/><rect x="96" y="26" width="38" height="56"/><rect x="188" y="32" width="36" height="50"/><rect x="234" y="44" width="32" height="38"/></g><g fill="#6b4522"><path d="M48 40 L69 24 L90 40Z"/><path d="M92 28 L115 12 L138 28Z"/><path d="M184 34 L206 18 L228 34Z"/><path d="M230 46 L250 32 L270 46Z"/></g><rect x="146" y="48" width="32" height="34" fill="#c99a5b"/><path d="M142 50 L162 36 L182 50Z" fill="#8a2f23"/><g fill="#fff3cf"><rect x="62" y="48" width="8" height="10"/><rect x="108" y="38" width="8" height="10"/><rect x="108" y="56" width="8" height="10"/><rect x="200" y="44" width="8" height="10"/><rect x="244" y="54" width="8" height="10"/><rect x="158" y="58" width="8" height="10"/></g>'},
+{id:'revelation',name:'The Horizon of Hope',
+desc:'The sunrise on the horizon, beneath the cross — the end of the climb and the beginning of glory.',
+scene:'<rect width="320" height="92" fill="#f7c98a"/><circle cx="160" cy="66" r="34" fill="#ffe08a"/><circle cx="160" cy="66" r="24" fill="#fff3cf"/><g stroke="#ffd76a" stroke-width="4" stroke-linecap="round"><path d="M160 14 v12"/><path d="M104 30 l9 9"/><path d="M216 30 l-9 9"/><path d="M88 62 h14"/><path d="M218 62 h14"/></g><path d="M0 92 L0 74 Q90 58 160 70 Q240 58 320 74 L320 92 Z" fill="#33512a"/><rect x="156" y="34" width="8" height="40" fill="#4a2c14"/><rect x="142" y="46" width="36" height="7" fill="#5a3a1c"/>'}];
+
+/* ===== session + persistence (same saved keys as before) ===== */
+const TIER_HEIGHT=[30,120,230,360],TIER_POINTS=[0,100,300,600];
+const TIER_LABEL=['NO STONE','FAMILIAR','LESS FAMILIAR','DISCOVERY'];
+let today=localDateKey(),session=null,state='home';
+function blankEntries(){return Array(STEPS).fill(null)}
+function scoreEntries(entries){return{
+light:Math.min(21,entries.reduce((s,e)=>s+(e?e.tier:0),0)),
+correct:entries.reduce((s,e)=>s+(e&&e.correct?1:0),0),
+height:entries.reduce((s,e)=>s+(e?e.height:0),0),
+score:entries.reduce((s,e)=>s+(e?e.points:0),0)}}
+function sanitizeEntry(raw,qid){if(!raw||typeof raw!=='object')return null;
+if(raw.skipped===true)return{answer:'',normalized:'',tier:0,correct:false,skipped:true,
+height:TIER_HEIGHT[0],points:0};
+const answer=String(raw.answer||'').slice(0,120);
+const normalized=normalizeAnswer(raw.normalized||answer);if(!normalized)return null;
+const m=matchAnswer(QUESTION_BY_ID.get(qid),normalized);
+const tier=m.kind==='exact'?m.tier:0;
+const points=tier?Math.max(TIER_POINTS[tier],Math.min(TIER_POINTS[tier]+100,
+Number.isFinite(raw.points)?Math.round(raw.points):TIER_POINTS[tier])):0;
+return{answer:answer||normalized,normalized,tier,correct:tier>0,skipped:false,
+height:TIER_HEIGHT[tier],points}}
+function loadDaily(date){const p=readJSON('faithrace:daily:'+date);
+if(p.missing||p.invalid||!p.value||!Array.isArray(p.value.entries))return null;
+const raw=p.value;
+const ids=Array.isArray(raw.questionIds)&&raw.questionIds.length===STEPS&&
+new Set(raw.questionIds).size===STEPS&&raw.questionIds.every(id=>QUESTION_BY_ID.has(id))?
+raw.questionIds.slice():LEGACY_QUESTION_IDS.slice();
+const entries=blankEntries();
+for(let i=0;i<STEPS;i++){entries[i]=sanitizeEntry(raw.entries[i],ids[i]);if(!entries[i])break}
+const done=entries.filter(Boolean).length;
+const index=done===STEPS?STEPS:entries.findIndex(e=>!e);
+return{mode:'daily',date,questionIds:ids,entries,index,
+phase:done===STEPS?'complete':'answering',...scoreEntries(entries)}}
+function persistDaily(){if(!session||session.mode!=='daily')return;
+Object.assign(session,scoreEntries(session.entries));
+store.set('faithrace:daily:'+session.date,JSON.stringify({version:2,mode:'daily',
+date:session.date,index:session.index,phase:session.phase,entries:session.entries,
+questionIds:session.questionIds,completed:session.phase==='complete',
+updatedAt:new Date().toISOString(),light:session.light,correct:session.correct}))}
+function newSession(mode){const ids=mode==='daily'?dailyQuestionIds(today):
+drawAscending(Math.random,levelIndexFor(loadMapLight()));
+return{mode,date:today,questionIds:ids,entries:blankEntries(),index:0,
+phase:'answering',light:0,correct:0,height:0,score:0}}
+const currentQ=()=>QUESTION_BY_ID.get(session.questionIds[session.index]);
+/* ===== camera / scene ===== */
+let camM=0,ppm=0.9;
+function layoutScene(){ppm=Math.max(.55,innerHeight*0.0011);
+document.documentElement.style.setProperty('--ppm',ppm+'px');
+buildWorld();applyCam(camM)}
+function buildWorld(){
+const zones=$('zones');zones.innerHTML='';
+LEVEL_QUESTION_META.forEach((m,i)=>{const z=el('div',m.name.toUpperCase(),'zone');
+z.style.bottom=(i*360*ppm)+'px';zones.appendChild(z)});
+const stones=$('stones');stones.innerHTML='';
+stoneHeights().forEach((h,i)=>{const s=el('div',null,'stone');s.id='stone'+i;
+s.style.bottom=(h*ppm)+'px';stones.appendChild(s)});
+$('cross').style.bottom=((stoneHeights()[7]+330)*ppm)+'px';
+const rs=$('rulerScale');rs.innerHTML='';
+for(let m=0;m<=2800;m+=200){const s=el('span',m+'m');s.dataset.m=m;rs.appendChild(s)}}
+function stoneHeights(){const hs=[0];let h=0;
+for(let i=0;i<STEPS;i++){const e=session&&session.entries[i];
+h+=e?e.height:TIER_HEIGHT[2];hs.push(h)}return hs}
+function applyCam(m){camM=m;
+$('world').style.transform='translateY('+(m*ppm)+'px)';
+$('farMtn').style.transform='translateY('+(m*ppm*.16)+'px)';
+$('midHill').style.transform='translateY('+(m*ppm*.34)+'px)';
+$('clouds').style.transform='translateY('+(m*ppm*.55)+'px)';
+document.documentElement.style.setProperty('--close',Math.min(1,m/2200));
+const markerY=innerHeight*.64;
+document.querySelectorAll('#rulerScale span').forEach(s=>{
+s.style.top=(markerY-(Number(s.dataset.m)-m)*ppm)+'px'});
+paintStones()}
+function paintStones(){if(!session)return;
+for(let i=0;i<=STEPS;i++){const s=$('stone'+i);if(!s)continue;
+const done=i===0||!!session.entries[i-1];
+s.className='stone'+(done?(i===session.index?' now':' lit'):'')}}
+function setHud(h,s){$('heightVal').textContent=Math.round(h)+'m';$('scoreVal').textContent=Math.round(s)}
+/* ===== state machine ===== */
+let timerId=null,timeLeft=25,timerPaused=false,countId=null,climbAnim=null,pendingMatch=null;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setState(next){state=next;document.body.dataset.state=next;
+$('home').classList.toggle('hidden',next!=='home');
+$('promptCard').classList.toggle('hidden',!['countdown','prompt'].includes(next));
+$('countBig').classList.toggle('hidden',next!=='countdown');
+$('dock').classList.toggle('hidden',next!=='prompt');
+$('answerPlaque').classList.toggle('hidden',next!=='climb');
+$('tapSkip').classList.toggle('hidden',next!=='climb');
+$('feedbackCard').classList.toggle('hidden',next!=='feedback');
+$('advanceDock').classList.toggle('hidden',next!=='feedback');
+$('results').classList.toggle('hidden',next!=='results')}
+function startAscent(mode){closeModals();today=localDateKey();
+if(mode==='daily'){const saved=loadDaily(today);
+session=saved&&saved.phase!=='complete'?saved:newSession('daily');
+if(saved&&saved.phase==='complete'){session=saved;showResults();return}}
+else session=newSession('practice');
+buildWorld();applyCam(session.height);setHud(session.height,session.score);
+beginQuestion()}
+function beginQuestion(){pendingMatch=null;$('matchPanel').classList.add('hidden');
+const q=currentQ();
+$('qMeta').textContent='QUESTION '+(session.index+1)+' OF '+STEPS+' · '+
+LEVEL_QUESTION_META[q.level].name.toUpperCase();
+$('qText').textContent=q.prompt;$('qRef').textContent=q.reference;
+$('ans').value='';setTimer(25);
+setState('countdown');drawTraveler($('shepherd'));
+let n=3;$('countBig').textContent=n;beep(440,.09);
+clearInterval(countId);
+countId=setInterval(()=>{if(timerPaused)return;n--;
+if(n<=0){clearInterval(countId);setState('prompt');startTimer();
+setTimeout(()=>$('ans').focus({preventScroll:true}),60)}
+else{$('countBig').textContent=n;beep(440,.09)}},reduced?60:1000)}
+function setTimer(t){timeLeft=t;$('timerNum').textContent=Math.ceil(t);
+const c=2*Math.PI*22;$('timerArc').style.strokeDasharray=c;
+$('timerArc').style.strokeDashoffset=c*(1-t/25)}
+function startTimer(){clearInterval(timerId);let last=performance.now();
+timerId=setInterval(()=>{const now=performance.now();
+if(!timerPaused&&state==='prompt'){timeLeft-=(now-last)/1000;
+if(timeLeft<=0){setTimer(0);clearInterval(timerId);
+resolve({answer:'',tier:0,skipped:true,timeout:true});return}
+setTimer(timeLeft)}last=now},100)}
+function submitAnswer(){if(state!=='prompt')return;
+const raw=$('ans').value.trim();if(!raw){toast('Type an answer, or tap SKIP.');return}
+const normalized=normalizeAnswer(raw);
+const m=matchAnswer(currentQ(),normalized);
+if(m.kind==='exact'){resolve({answer:raw,tier:m.tier});return}
+if(m.kind==='clarify'){showMatch(m.message,[]);return}
+if(m.kind==='suggest'||m.kind==='ambiguous'){
+showMatch(m.kind==='ambiguous'?'Which one do you mean?':'Did you mean…?',
+m.candidates.map(c=>({label:c.display,action:()=>{
+resolve({answer:c.display,tier:c.tier})}})));return}
+resolve({answer:raw,tier:0})}
+function showMatch(text,buttons){const p=$('matchPanel');p.innerHTML='';
+p.appendChild(el('p',text));
+const row=el('div',null,'row');
+buttons.forEach(b=>{const btn=el('button',b.label,'btn gold');
+btn.type='button';btn.onclick=()=>{p.classList.add('hidden');b.action()};row.appendChild(btn)});
+const keep=el('button','KEEP TYPING','btn ghost');keep.type='button';
+keep.onclick=()=>{p.classList.add('hidden');$('ans').focus()};
+row.appendChild(keep);p.appendChild(row);p.classList.remove('hidden')}
+function resolve(r){if(state!=='prompt'&&state!=='countdown')return;
+clearInterval(timerId);clearInterval(countId);
+const tier=r.tier||0;
+const points=tier?TIER_POINTS[tier]+Math.round(Math.max(0,timeLeft)*4):0;
+const entry={answer:r.answer||'',normalized:normalizeAnswer(r.answer||''),
+tier,correct:tier>0,skipped:!!r.skipped,timeout:!!r.timeout,
+height:TIER_HEIGHT[tier],points};
+session.entries[session.index]=entry;
+Object.assign(session,scoreEntries(session.entries));persistDaily();
+creditMapLight(tier);
+$('answerText').textContent=r.skipped?(r.timeout?'TIME':'—'):r.answer;
+buildWorld();setState('climb');beep(tier?660+tier*110:220,.16);
+climbTo(session.height,session.score,()=>showFeedback(entry))}
+function climbTo(targetH,targetS,done){const fromH=camM,fromS=Number($('scoreVal').textContent)||0;
+const dur=reduced?250:2300;let start=null,finished=false;
+const finish=()=>{if(finished)return;finished=true;cancelAnimationFrame(climbAnim);
+applyCam(targetH);setHud(targetH,targetS);
+$('shepherd').style.transform='translateX(-50%)';drawTraveler($('shepherd'));
+climbAnim=null;done()};
+climbAnim={finish};
+const step=now=>{if(finished)return;if(!start)start=now;
+const t=Math.min(1,(now-start)/dur),e=1-Math.pow(1-t,3);
+applyCam(fromH+(targetH-fromH)*e);setHud(fromH+(targetH-fromH)*e,fromS+(targetS-fromS)*e);
+const arc=Math.sin(t*Math.PI)*-130;
+$('shepherd').style.transform='translateX(-50%) translateY('+arc+'px)';
+drawTraveler($('shepherd'),null,{pose:t<.12?'crouch':t<.45?'rise':t<.62?'apex':t<.9?'descent':'land'});
+if(t<1)requestAnimationFrame(step);else finish()};
+requestAnimationFrame(step)}
+$('scene').addEventListener('click',()=>{if(state==='climb'&&climbAnim)climbAnim.finish()});
+function showFeedback(entry){const q=currentQ();setState('feedback');
+$('emblem').textContent=entry.correct?'✞':'☁';
+const tp=$('tierPlaque');tp.textContent=TIER_LABEL[entry.tier];
+tp.style.background=entry.tier===3?'linear-gradient(#fff3cf,#ffd76a)':
+entry.tier===2?'linear-gradient(#ffe08a,#f2c94c)':
+entry.tier===1?'linear-gradient(#dfe9f2,#aebfca)':'linear-gradient(#c9bda6,#a89d8c)';
+$('pointsLine').textContent=entry.correct?
+'+'+entry.points+' points · +'+entry.height+'m':
+(entry.timeout?'Time ran out — the stone is small, but placed.':
+entry.skipped?'Skipped — a small stone, still placed.':
+'Not this time — a small stone, still placed.');
+$('rarityLine').textContent=entry.correct?
+'RARITY: '+TIER_LABEL[entry.tier]+' · LAMP LIGHT +'+entry.tier:'EXAMPLES: '+exampleAnswers(q);
+$('explain').textContent=q.explanation;$('explainRef').textContent=q.reference;
+$('advanceBtn').textContent=session.index>=STEPS-1?'SEE THE SUMMIT ▲':'ADVANCE ▲';
+renderFollowup(q);drawTraveler($('shepherd'),null,{pose:entry.correct?'celebrate':'idle'})}
+function renderFollowup(q){const host=$('followupHost');host.innerHTML='';
+const f=QUESTION_FOLLOW_UPS[q.id];if(!f)return;
+const box=el('div',null,'followup');
+box.appendChild(el('p','STUDY CHECK · '+f.reference));
+box.appendChild(el('p',f.prompt));
+f.choices.forEach((c,i)=>{const b=el('button',c,'btn ghost choice');b.type='button';
+b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.disabled=true);
+b.textContent=(i===f.correct?'✓ ':'✕ ')+c;
+box.appendChild(el('p',i===f.correct?'Yes — well seen.':'Not quite. The passage says otherwise; read '+f.reference+'.'))};
+box.appendChild(b)});host.appendChild(box)}
+$('advanceBtn').onclick=()=>{if(session.index>=STEPS-1){
+session.phase='complete';session.index=STEPS;persistDaily();showResults()}
+else{session.index++;persistDaily();buildWorld();beginQuestion()}};
+function showResults(){closeModals();setState('results');
+Object.assign(session,scoreEntries(session.entries));
+buildWorld();applyCam(session.height);setHud(session.height,session.score);
+drawTraveler($('shepherd'),null,{pose:'celebrate'});
+$('resultsTitle').textContent=session.mode==='daily'?'TODAY’S ASCENT IS COMPLETE':'PRACTICE ASCENT COMPLETE';
+const tiles=$('resultTiles');tiles.innerHTML='';
+session.entries.forEach((e,i)=>{const t=el('div',e&&e.correct?'✞':'·','tile t'+(e?e.tier:0));
+t.title='Q'+(i+1)+': '+((e&&e.answer)||'skipped');tiles.appendChild(t)});
+const best=Math.max(...session.entries.map(e=>e?e.tier:0));
+$('resultStats').innerHTML='';
+[['HEIGHT',session.height+'m'],['SCORE',session.score],
+['CORRECT',session.correct+' / '+STEPS],['BEST RARITY',TIER_LABEL[best]]]
+.forEach(([k,v])=>{const s=el('div',null,'stat');
+s.append(el('small',k),el('b',String(v)));$('resultStats').appendChild(s)});
+const review=$('reviewList');review.innerHTML='';
+session.entries.forEach((e,i)=>{const q=QUESTION_BY_ID.get(session.questionIds[i]);
+const d=el('div');
+d.append(el('b',(i+1)+'. '+q.prompt+' '),
+el('span','— '+((e&&e.answer)||'skipped')+' · '+TIER_LABEL[e?e.tier:0]+' · ',''),
+el('span',q.reference,'ref'));review.appendChild(d)});
+tickCountdown()}
+let cdId=null;
+function tickCountdown(){clearInterval(cdId);
+const upd=()=>{const now=new Date(),mid=new Date(now);mid.setHours(24,0,0,0);
+const s=Math.max(0,Math.floor((mid-now)/1000));
+$('nextCountdown').textContent='Next daily ascent in '+
+String(Math.floor(s/3600)).padStart(2,'0')+':'+
+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+upd();cdId=setInterval(upd,1000)}
+$('shareBtn').onclick=async()=>{const text='✞ FaithRace — '+session.height+'m · '+
+session.score+' pts · '+session.correct+'/'+STEPS+' correct\n'+
+session.entries.map(e=>e&&e.tier===3?'🟨':e&&e.tier===2?'🟧':e&&e.tier===1?'⬜':'⬛').join('')+
+'\n“…the word of his grace, which is able to build you up.” Acts 20:32';
+try{if(navigator.share){await navigator.share({text});return}}catch(e){}
+try{await navigator.clipboard.writeText(text);toast('Climb copied — share it anywhere.')}
+catch(e){toast(text)}};
+$('againBtn').onclick=()=>startAscent('practice');
+$('homeBtn').onclick=goHome;
+function goHome(){closeModals();clearInterval(timerId);clearInterval(countId);
+if(climbAnim)climbAnim.finish();
+session=loadDaily(today);buildWorld();
+applyCam(session?session.height:0);setHud(session?session.height:0,session?session.score:0);
+setState('home');syncHome();drawTraveler($('shepherd'))}
+function syncHome(){today=localDateKey();const d=loadDaily(today);
+const study=studyForDate(today);
+$('playBtn').textContent=!d?'BEGIN THE ASCENT':d.phase==='complete'?'SEE TODAY’S SUMMIT':'CONTINUE THE CLIMB';
+$('homeMeta').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+
+' · Study: '+study.theme+' · Lamp light '+loadMapLight()+
+' · Level '+(levelIndexFor(loadMapLight())+1)}
+$('playBtn').onclick=()=>startAscent('daily');
+$('practiceBtn').onclick=()=>startAscent('practice');
+$('studyBtn').onclick=()=>openPanel('study');
+$('mapBtn').onclick=()=>openPanel('map');
+$('dockInner').addEventListener('submit',e=>{e.preventDefault();submitAnswer()});
+$('skipBtn').onclick=()=>resolve({answer:'',tier:0,skipped:true});
+/* ===== sound ===== */
+let soundOn=store.get('faithrace:sound')!=='off',audioCtx=null;
+function beep(freq,dur){if(!soundOn)return;
+try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+o.frequency.value=freq;o.type='triangle';g.gain.setValueAtTime(.12,audioCtx.currentTime);
+g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
+o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch(e){}}
+function syncSound(){$('soundBtn').textContent=soundOn?'♪':'✕';
+$('soundBtn').setAttribute('aria-label',soundOn?'Sound on, tap to mute':'Sound off, tap to unmute')}
+$('soundBtn').onclick=()=>{soundOn=!soundOn;store.set('faithrace:sound',soundOn?'on':'off');
+syncSound();beep(660,.12)};
+/* ===== menu + panels ===== */
+const MENU=[['⌂ Home',goHome],['▲ Today’s Ascent',()=>startAscent('daily')],
+['▲ Practice Ascent',()=>startAscent('practice')],
+['🗺 Bible Map Key',()=>openPanel('map')],
+['📖 Study Doorway',()=>openPanel('study')],
+['📓 Journal & Past Days',()=>openPanel('journal')],
+['🧳 Traveler',()=>openPanel('traveler')],
+['🕊 Quiet Time',()=>openPanel('quiet')],
+['🧱 Learn the Build',()=>openPanel('learn')],
+['? How to Play',()=>openPanel('how')],
+['⚙ Settings',()=>openPanel('settings')]];
+function buildMenu(){const host=$('menuList');host.innerHTML='';
+MENU.forEach(([label,fn])=>{const b=el('button',label,'btn');b.type='button';
+b.onclick=fn;host.appendChild(b)})}
+function openMenu(){$('scrim').classList.remove('hidden');
+$('panelModal').classList.add('hidden');$('menuModal').classList.remove('hidden');
+timerPaused=true}
+function closeModals(){$('scrim').classList.add('hidden');
+$('menuModal').classList.add('hidden');$('panelModal').classList.add('hidden');
+timerPaused=false}
+$('menuBtn').onclick=openMenu;
+$('scrim').onclick=closeModals;
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals()});
+document.addEventListener('visibilitychange',()=>{timerPaused=document.hidden||
+!$('menuModal').classList.contains('hidden')||!$('panelModal').classList.contains('hidden')});
+function openPanel(kind){$('scrim').classList.remove('hidden');
+$('menuModal').classList.add('hidden');$('panelModal').classList.remove('hidden');
+timerPaused=true;const body=$('panelBody');body.innerHTML='';body.scrollTop=0;
+({study:renderStudy,map:renderMap,journal:renderJournal,traveler:renderTraveler,
+quiet:renderQuiet,learn:renderLearn,how:renderHow,settings:renderSettings}[kind])(body)}
+function panelBtn(body,label,fn,gold){const b=el('button',label,'btn'+(gold?' gold':''));
+b.type='button';b.onclick=fn;body.appendChild(b);return b}
+/* study */
+let browsingStudy=null;
+function renderStudy(body){const assigned=studyForDate(today);
+const study=browsingStudy?STUDY_BY_ID.get(browsingStudy):assigned;
+$('panelTitle').textContent='STUDY DOORWAY';
+body.append(el('p',study.theme+' · '+study.anchor));
+const q=el('blockquote','“'+study.quote+'”');q.appendChild(el('cite',study.quoteRef));body.appendChild(q);
+if(loadStudyDays().includes(today)&&study.id===assigned.id)
+body.appendChild(el('p','✓ Study completed today.'));
+[['DISCOVER',study.discover],['SEARCH',study.search]].forEach(([h,t])=>{
+body.append(el('h3',h),el('p',t))});
+body.appendChild(el('h3','UNDERSTAND'));body.appendChild(el('p',study.understand.prompt));
+study.understand.choices.forEach((c,i)=>{const b=el('button',c,'btn ghost choice');b.type='button';
+b.onclick=()=>{body.querySelectorAll('.choice').forEach(x=>x.disabled=true);
+b.textContent=(i===study.understand.correct?'✓ ':'✕ ')+c;
+b.after(el('p',study.understand.feedback))};body.appendChild(b)});
+body.append(el('h3','SCRIPTURE QUIZ'));
+(STUDY_QUIZ[study.id]||[]).forEach((qq,qi)=>{body.appendChild(el('p',(qi+1)+'. '+qq.prompt));
+qq.choices.forEach((c,i)=>{const b=el('button',c,'btn ghost');b.type='button';
+b.onclick=()=>{b.textContent=(i===qq.correct?'✓ ':'✕ ')+c;
+if(i===qq.correct)b.after(el('p',qq.feedback))};body.appendChild(b)})});
+body.append(el('h3','TEACH IT BACK'),el('p',study.teachBack));
+const det=el('details');det.append(el('summary','A model answer'),el('p',study.model));body.appendChild(det);
+body.append(el('h3','CONNECT · '+study.connectRef),el('p',study.connect),
+el('h3','APPLY'),el('p',study.apply),el('h3','OPEN YOUR BIBLE'),el('p',study.openBible));
+body.appendChild(el('h3','JOURNAL — ONE LINE TO REMEMBER'));
+const ta=el('textarea');ta.maxLength=240;ta.rows=3;
+ta.value=store.get('faithrace:journal:'+today)||'';body.appendChild(ta);
+panelBtn(body,'SAVE & COMPLETE STUDY',()=>{
+if(study.id!==assigned.id){toast('This guide is for reading. Today’s assigned study records the day.');return}
+const text=ta.value.trim().slice(0,240);
+if(text)store.set('faithrace:journal:'+today,text);
+const days=loadStudyDays();
+if(!days.includes(today)){creditMapLight(STUDY_DAY_LIGHT);
+days.push(today);days.sort();store.set('faithrace:days',JSON.stringify(days))}
+toast('Study complete. Open your Bible to '+study.anchor+'.');syncHome();
+renderStudyRefresh()},true);
+STUDIES.filter(s=>s.id!==study.id).forEach(s=>
+panelBtn(body,'Read: '+s.theme+' · '+s.anchor,()=>{browsingStudy=s.id;openPanel('study')}));
+if(browsingStudy)panelBtn(body,'Back to today’s study',()=>{browsingStudy=null;openPanel('study')})}
+function renderStudyRefresh(){const b=$('panelBody');b.innerHTML='';renderStudy(b)}
+/* map */
+function renderMap(body){$('panelTitle').textContent='BIBLE MAP KEY';
+const total=loadMapLight(),cur=levelIndexFor(total);
+body.appendChild(el('p','🪔 Total lamp light: '+total+' · You stand at Level '+(cur+1)+' — '+REGIONS[cur].name+'.'));
+if(cur<7){const from=LEVEL_THRESHOLDS[cur],next=LEVEL_THRESHOLDS[cur+1];
+const bar=el('div',null,'bar');const fill=el('i');
+fill.style.width=Math.round((total-from)/(next-from)*100)+'%';bar.appendChild(fill);
+body.append(bar,el('p',(next-total)+' more light clears the fog over '+REGIONS[cur+1].name+'.'))}
+for(let i=7;i>=0;i--){const r=REGIONS[i],unlocked=total>=LEVEL_THRESHOLDS[i];
+const row=el('div',null,'levelRow'+(unlocked?'':' locked'));
+row.append(el('b','LEVEL '+(i+1)+' · '+r.name+(i===cur?' · YOU ARE HERE':'')),
+el('p',unlocked?r.desc:'☁ In the fog · needs 🪔 '+LEVEL_THRESHOLDS[i]+' light · '+(LEVEL_THRESHOLDS[i]-total)+' more. Scripture is never locked.'),
+el('p','Questions: '+LEVEL_QUESTION_META[i].type));
+if(!unlocked)row.appendChild(el('div',null,'fog'));
+body.appendChild(row)}
+panelBtn(body,'▲ CLIMB FOR LIGHT',()=>startAscent('practice'),true)}
+/* journal + past */
+function journalEntries(){return allKeys().map(k=>k.match(/^faithrace:journal:(\d{4}-\d{2}-\d{2})$/))
+.filter(Boolean).map(m=>m[1]).filter(isDateKey).sort().reverse()
+.map(date=>({date,text:String(store.get('faithrace:journal:'+date)||'').slice(0,240)}))
+.filter(e=>e.text)}
+function prettyDate(k){const[y,m,d]=k.split('-').map(Number);
+return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}
+function renderJournal(body){$('panelTitle').textContent='JOURNAL & PAST DAYS';
+body.appendChild(el('h3','PAST ASCENTS'));
+const days=allKeys().map(k=>k.match(/^faithrace:daily:(\d{4}-\d{2}-\d{2})$/))
+.filter(Boolean).map(m=>m[1]).sort().reverse();
+if(!days.length)body.appendChild(el('p','No ascents yet. Today is a good day to begin.'));
+days.forEach(d=>{const s=loadDaily(d);if(s)
+body.appendChild(el('p',prettyDate(d)+' · '+s.height+'m · '+s.score+' pts · '+s.correct+'/'+STEPS+' correct'+(s.phase==='complete'?' · complete':' · in progress')))});
+body.appendChild(el('h3','REFLECTIONS'));
+const entries=journalEntries();
+if(!entries.length)body.appendChild(el('p','No reflections yet. Complete a Study Doorway and save one line.'));
+entries.forEach(({date,text})=>{const row=el('div',null,'levelRow');
+row.append(el('b',prettyDate(date)+' · '+studyForDate(date).theme),el('p',text));
+const edit=el('button','EDIT','btn ghost');edit.type='button';
+edit.onclick=()=>{row.innerHTML='';row.appendChild(el('b',prettyDate(date)));
+const input=el('input');input.type='text';input.maxLength=240;input.value=text;row.appendChild(input);
+const save=el('button','SAVE','btn');save.type='button';
+save.onclick=()=>{const v=input.value.trim();if(!v){toast('Use Delete to erase.');return}
+store.set('faithrace:journal:'+date,v.slice(0,240));openPanel('journal')};
+row.appendChild(save)};
+const del=el('button','DELETE','btn ghost');del.type='button';let armed=false;
+del.onclick=()=>{if(!armed){armed=true;del.textContent='TAP AGAIN TO DELETE';return}
+store.remove('faithrace:journal:'+date);openPanel('journal')};
+row.append(edit,del);body.appendChild(row)});
+panelBtn(body,'EXPORT JOURNAL',()=>{const text='FaithRace Journal\n'+
+journalEntries().slice().reverse().map(e=>'\n'+prettyDate(e.date)+' — '+e.text).join('\n');
+const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+a.download='faithrace-journal.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
+panelBtn(body,'COPY JOURNAL',async()=>{try{await navigator.clipboard.writeText(
+journalEntries().map(e=>prettyDate(e.date)+' — '+e.text).join('\n'));toast('Journal copied.')}
+catch(e){toast('Copy unavailable here — use Export.')}})}
+/* traveler */
+function renderTraveler(body){$('panelTitle').textContent='YOUR TRAVELER';
+body.appendChild(el('p','A 1st-century shepherd: head cloth, tunic, cloak, sash, sandals, staff and satchel. Pick a skin tone and robe color. Saved on this device.'));
+const cv=el('canvas');cv.id='previewTraveler';cv.width=192;cv.height=240;body.appendChild(cv);
+const paint=()=>{drawTraveler(cv);drawTraveler($('shepherd'))};
+body.appendChild(el('h3','SKIN TONE'));
+const sRow=el('div',null,'swatches');
+SKINS.forEach((c,i)=>{const b=el('button',null,'btn ghost swatch');b.type='button';
+const chip=el('span',null,'chip');chip.style.background=c;b.append(chip,document.createTextNode('Tone '+(i+1)));
+b.setAttribute('aria-pressed',String(traveler.skin===c));
+b.onclick=()=>{traveler.skin=c;saveTraveler();openPanel('traveler')};sRow.appendChild(b)});
+body.appendChild(sRow);body.appendChild(el('h3','ROBE'));
+const rRow=el('div',null,'swatches');
+ROBES.forEach((c,i)=>{const b=el('button',null,'btn ghost swatch');b.type='button';
+const chip=el('span',null,'chip');chip.style.background=c;b.append(chip,document.createTextNode(ROBE_NAMES[i]));
+b.setAttribute('aria-pressed',String(traveler.robe===c));
+b.onclick=()=>{traveler.robe=c;saveTraveler();openPanel('traveler')};rRow.appendChild(b)});
+body.appendChild(rRow);paint();
+panelBtn(body,'✓ DONE',closeModals,true)}
+function saveTraveler(){store.set('faithrace:traveler',JSON.stringify({...traveler,v:3}))}
+/* quiet / learn / how / settings */
+function renderQuiet(body){$('panelTitle').textContent='QUIET TIME';
+const q=el('blockquote','“Thy word is a lamp unto my feet, and a light unto my path.”');
+q.appendChild(el('cite','Psalm 119:105 · KJV'));body.appendChild(q);
+body.append(el('p','No timer here. No score. Sit with the verse, then open your Bible to Psalm 119:105–112.'),
+el('p','“Be still, and know that I am God.” · Psalm 46:10'));
+panelBtn(body,'STUDY: A LAMP FOR THE PATH',()=>{browsingStudy='lamp';openPanel('study')},true)}
+function renderLearn(body){$('panelTitle').textContent='LEARN THE BUILD';
+[['1 · Layers','The mountain is wallpaper that never remounts. Prompt floats top, answer dock bottom, shepherd visible in the open middle. Fixed shell + layered scene + slot-swapped UI.'],
+['2 · State','One state machine: countdown → prompt → climb → feedback → results. The screen only ever shows what the state says.'],
+['3 · Data','121 questions are a catalog, not code. Adding one never touches game logic.'],
+['4 · Matching','Normalize, exact-check, guard confusables (Saul never becomes Paul), then forgive a typo with “Did you mean?”'],
+['5 · Persistence','Saved progress is validated and repaired on load, so a corrupted save can never trap the game.'],
+['6 · Animation','One camera value moves backdrop, hills, world, and ruler at different speeds. That is parallax.'],
+['7 · Testing','Every entry and exit gets exact-click tested on phone and desktop.'],
+['8 · Publish','Original art, original words, proven exits. Then it goes public.']]
+.forEach(([h,t])=>body.append(el('h3',h),el('p',t)));
+body.appendChild(el('p','“Commit thy works unto the LORD, and thy thoughts shall be established.” · Proverbs 16:3'))}
+function renderHow(body){$('panelTitle').textContent='HOW TO PLAY';
+['Seven questions make one ascent, drawn fresh each day.',
+'Read the prompt during the 3-second countdown, then type your answer within 25 seconds.',
+'Familiar answers climb 120m, less familiar 230m, discovery answers 360m. Faster answers earn bonus points.',
+'Typos are forgiven kindly — “Did you mean?” — and ambiguous names ask which one. Wrong answers still place a small stone.',
+'After the climb, read the Scripture behind the question, try the study check, then advance.',
+'Lamp light from every answer clears the fog on the Bible Map Key, level by level, toward the cross.']
+.forEach(t=>body.appendChild(el('p','▲ '+t)));
+panelBtn(body,'BEGIN THE ASCENT',()=>startAscent('daily'),true)}
+function renderSettings(body){$('panelTitle').textContent='SETTINGS';
+panelBtn(body,soundOn?'SOUND: ON':'SOUND: OFF',()=>{$('soundBtn').click();openPanel('settings')});
+body.appendChild(el('p','Progress, journal, and traveler are saved on this device.'));
+const reset=panelBtn(body,'RESET ALL PROGRESS',()=>{});
+let armed=false;
+reset.onclick=()=>{if(!armed){armed=true;reset.textContent='TAP AGAIN TO ERASE EVERYTHING';return}
+allKeys().filter(k=>k.startsWith('faithrace:')).forEach(k=>store.remove(k));
+toast('Progress reset. A fresh climb awaits.');goHome()}}
+/* keyboard lift */
+if(window.visualViewport){const vv=visualViewport;
+const kb=()=>document.documentElement.style.setProperty('--kb',
+Math.max(0,innerHeight-vv.height-vv.offsetTop)+'px');
+vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb);kb()}
+/* boot */
+buildMenu();syncSound();session=loadDaily(today);
+layoutScene();applyCam(session?session.height:0);
+setHud(session?session.height:0,session?session.score:0);
+setState('home');syncHome();drawTraveler($('shepherd'));
+addEventListener('resize',()=>{layoutScene()});
+</script></body></html>
