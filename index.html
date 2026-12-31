@@ -35,6 +35,9 @@ body[data-state="results"] #shepherd{bottom:58%}
 body[data-state="climb"] #streaks{opacity:.85;animation:streak .5s linear infinite}
 @keyframes streak{from{background-position-y:0}to{background-position-y:220px}}
 #fogTop{position:absolute;left:-10%;right:-10%;top:-8%;height:34%;pointer-events:none;background:radial-gradient(46% 60% at 24% 34%,rgba(230,238,248,.85),transparent 72%),radial-gradient(52% 62% at 62% 22%,rgba(220,232,245,.8),transparent 74%),radial-gradient(44% 56% at 86% 44%,rgba(230,238,248,.82),transparent 72%);opacity:calc(.75 - var(--close,0)*.6)}
+/* dense cloud bank over the track ahead: only correct answers lift it */
+#cloudVeil{position:absolute;left:-6%;right:-6%;top:-6%;height:58%;z-index:4;pointer-events:none;will-change:transform,opacity;transition:transform 1.9s ease,opacity 1.9s ease;background:radial-gradient(340px 92px at 14% 88%,rgba(238,244,251,.98),transparent 72%),radial-gradient(420px 110px at 42% 94%,rgba(228,238,248,.98),transparent 72%),radial-gradient(380px 100px at 70% 88%,rgba(238,244,251,.98),transparent 72%),radial-gradient(320px 88px at 93% 94%,rgba(222,234,246,.98),transparent 72%),radial-gradient(280px 76px at 28% 72%,rgba(205,220,238,.9),transparent 74%),radial-gradient(300px 80px at 82% 68%,rgba(205,220,238,.9),transparent 74%),linear-gradient(180deg,rgba(214,227,242,.99) 0%,rgba(224,235,247,.99) 58%,rgba(233,241,250,.97) 84%,rgba(233,241,250,.55) 94%,transparent 100%)}
+body[data-state="home"] #cloudVeil{opacity:.38!important}
 #frame{position:fixed;inset:0;z-index:70;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 110px rgba(0,0,0,.62),inset 0 0 0 4px rgba(61,40,18,.8)}
 /* ===== HUD ===== */
 .plaque{position:fixed;top:14px;z-index:30;background:linear-gradient(var(--parch),var(--parch2));border:3px solid var(--brown);box-shadow:0 4px 0 var(--brown2),inset 0 0 0 2px #fff6;min-width:128px;padding:4px 14px 6px;text-align:center;color:var(--ink)}
@@ -269,13 +272,13 @@ body[data-state="results"] #shepherd{bottom:56%}
 body[data-state="home"] #shepherd{left:14%;bottom:11%;width:78px;height:98px}
 #shepherd{width:88px;height:110px;bottom:31%}
 .stats{grid-template-columns:repeat(2,1fr)}
-#home{justify-content:flex-start;padding-top:104px;padding-right:58px;padding-left:14px}
+#home{justify-content:flex-start;padding-top:90px;padding-right:58px;padding-left:14px}
 #logo{background:rgba(7,11,32,.45);padding:8px 10px;box-shadow:0 0 0 3px rgba(242,201,76,.25)}
 body[data-state="home"] #shepherd{left:11%;bottom:3%;width:64px;height:80px}
-#logo{font-size:32px}#tagline{font-size:19px;margin:6px 0 10px}
-#rules{font-size:19px;padding:12px 14px}#rules p{margin:3px 0}
-#homeCol .btn{padding:10px 12px;margin:6px 0;font-size:20px}
-#homeCol .btn.gold{padding:15px 8px;font-size:14px}
+#logo{font-size:32px}#tagline{font-size:17px;margin:4px 0 8px}
+#rules{font-size:18px;line-height:1.22;padding:10px 12px}#rules p{margin:3px 0}
+#homeCol .btn{padding:8px 12px;margin:5px 0;font-size:20px}
+#homeCol .btn.gold{padding:12px 8px;font-size:14px}
 #homeMeta{font-size:16px;margin-top:8px;padding-left:66px;text-align:left}
 #homeCol{width:100%}
 #home{align-items:stretch}
@@ -292,7 +295,7 @@ body[data-state="home"] #shepherd{left:9%;width:56px;height:70px}
 <div class="layer" id="farMtn"></div><div class="layer" id="clouds"></div><div class="layer" id="midHill"></div>
 <div id="world"><div id="hill"></div><div id="trail"></div><div id="zones"></div><div id="stones"></div>
 <svg id="cross" width="74" height="118" viewBox="0 0 74 118"><rect x="30" y="0" width="14" height="118" fill="#4a2c14"/><rect x="4" y="30" width="66" height="13" fill="#5a3a1c"/></svg></div>
-<div id="fogTop"></div><div id="streaks"></div>
+<div id="fogTop"></div><div id="cloudVeil"></div><div id="streaks"></div>
 <canvas id="shepherd" width="192" height="240"></canvas>
 </div>
 <div id="ruler" aria-hidden="true"><div id="rulerScale"></div><div id="youMarker">YOU ▸</div></div>
@@ -307,7 +310,7 @@ body[data-state="home"] #shepherd{left:9%;width:56px;height:70px}
 <div id="homeCol">
 <div class="scroll" id="rules">
 <p>Seven questions. One ascent.</p>
-<p>Name what Scripture names — rarer answers climb higher.</p>
+<p>Only a correct answer climbs — and clears the clouds above.</p>
 <p class="ref">“…the word of his grace, which is able to build you up.” · Acts 20:32</p>
 </div>
 <button class="btn gold" id="playBtn">BEGIN THE ASCENT</button>
@@ -1075,7 +1078,7 @@ desc:'The sunrise on the horizon, beneath the cross — the end of the climb and
 scene:'<rect width="320" height="92" fill="#f7c98a"/><circle cx="160" cy="66" r="34" fill="#ffe08a"/><circle cx="160" cy="66" r="24" fill="#fff3cf"/><g stroke="#ffd76a" stroke-width="4" stroke-linecap="round"><path d="M160 14 v12"/><path d="M104 30 l9 9"/><path d="M216 30 l-9 9"/><path d="M88 62 h14"/><path d="M218 62 h14"/></g><path d="M0 92 L0 74 Q90 58 160 70 Q240 58 320 74 L320 92 Z" fill="#33512a"/><rect x="156" y="34" width="8" height="40" fill="#4a2c14"/><rect x="142" y="46" width="36" height="7" fill="#5a3a1c"/>'}];
 
 /* ===== session + persistence (same saved keys as before) ===== */
-const TIER_HEIGHT=[30,120,230,360],TIER_POINTS=[0,100,300,600];
+const TIER_HEIGHT=[0,120,230,360],TIER_POINTS=[0,100,300,600];
 const TIER_LABEL=['NO STONE','FAMILIAR','LESS FAMILIAR','DISCOVERY'];
 let today=localDateKey(),session=null,state='home';
 function blankEntries(){return Array(STEPS).fill(null)}
@@ -1085,8 +1088,9 @@ correct:entries.reduce((s,e)=>s+(e&&e.correct?1:0),0),
 height:entries.reduce((s,e)=>s+(e?e.height:0),0),
 score:entries.reduce((s,e)=>s+(e?e.points:0),0)}}
 function sanitizeEntry(raw,qid){if(!raw||typeof raw!=='object')return null;
-if(raw.skipped===true)return{answer:'',normalized:'',tier:0,correct:false,skipped:true,
-height:TIER_HEIGHT[0],points:0};
+if(raw.skipped===true||raw.empty===true||raw.timeout===true)
+return{answer:'',normalized:'',tier:0,correct:false,skipped:raw.skipped===true,
+empty:raw.empty===true,timeout:raw.timeout===true,height:0,points:0};
 const answer=String(raw.answer||'').slice(0,120);
 const normalized=normalizeAnswer(raw.normalized||answer);if(!normalized)return null;
 const m=matchAnswer(QUESTION_BY_ID.get(qid),normalized);
@@ -1123,7 +1127,11 @@ let camM=0,ppm=0.9;
 function layoutScene(){ppm=Math.max(.55,innerHeight*0.0011);
 document.documentElement.style.setProperty('--ppm',ppm+'px');
 buildWorld();applyCam(camM)}
-function buildWorld(){
+function updateClouds(){const correct=session?session.entries.filter(e=>e&&e.correct).length:0;
+const clear=Math.min(1,correct/STEPS),veil=$('cloudVeil');if(!veil)return;
+veil.style.transform='translateY('+(-clear*78)+'%)';
+veil.style.opacity=String(1-clear*.82)}
+function buildWorld(){updateClouds();
 const zones=$('zones');zones.innerHTML='';
 LEVEL_QUESTION_META.forEach((m,i)=>{const z=el('div',m.name.toUpperCase(),'zone');
 z.style.bottom=(i*360*ppm)+'px';zones.appendChild(z)});
@@ -1194,7 +1202,7 @@ if(timeLeft<=0){setTimer(0);clearInterval(timerId);
 resolve({answer:'',tier:0,skipped:true,timeout:true});return}
 setTimer(timeLeft)}last=now},100)}
 function submitAnswer(){if(state!=='prompt')return;
-const raw=$('ans').value.trim();if(!raw){toast('Type an answer, or tap SKIP.');return}
+const raw=$('ans').value.trim();if(!raw){resolve({answer:'',tier:0,empty:true});return}
 const normalized=normalizeAnswer(raw);
 const m=matchAnswer(currentQ(),normalized);
 if(m.kind==='exact'){resolve({answer:raw,tier:m.tier});return}
@@ -1217,14 +1225,17 @@ clearInterval(timerId);clearInterval(countId);
 const tier=r.tier||0;
 const points=tier?TIER_POINTS[tier]+Math.round(Math.max(0,timeLeft)*4):0;
 const entry={answer:r.answer||'',normalized:normalizeAnswer(r.answer||''),
-tier,correct:tier>0,skipped:!!r.skipped,timeout:!!r.timeout,
+tier,correct:tier>0,skipped:!!r.skipped,empty:!!r.empty,timeout:!!r.timeout,
 height:TIER_HEIGHT[tier],points};
 session.entries[session.index]=entry;
 Object.assign(session,scoreEntries(session.entries));persistDaily();
 creditMapLight(tier);
-$('answerText').textContent=r.skipped?(r.timeout?'TIME':'—'):r.answer;
-buildWorld();setState('climb');beep(tier?660+tier*110:220,.16);
+$('answerText').textContent=r.timeout?'TIME':(r.skipped||r.empty)?'—':r.answer;
+buildWorld();beep(tier?660+tier*110:220,.16);
+if(tier>0){setState('climb');
 climbTo(session.height,session.score,()=>showFeedback(entry))}
+else{applyCam(session.height);setHud(session.height,session.score);
+showFeedback(entry)}}
 function climbTo(targetH,targetS,done){const fromH=camM,fromS=Number($('scoreVal').textContent)||0;
 const dur=reduced?250:2300;let start=null,finished=false;
 const finish=()=>{if(finished)return;finished=true;cancelAnimationFrame(climbAnim);
@@ -1248,14 +1259,15 @@ tp.style.background=entry.tier===3?'linear-gradient(#fff3cf,#ffd76a)':
 entry.tier===2?'linear-gradient(#ffe08a,#f2c94c)':
 entry.tier===1?'linear-gradient(#dfe9f2,#aebfca)':'linear-gradient(#c9bda6,#a89d8c)';
 $('pointsLine').textContent=entry.correct?
-'+'+entry.points+' points · +'+entry.height+'m':
-(entry.timeout?'Time ran out — the stone is small, but placed.':
-entry.skipped?'Skipped — a small stone, still placed.':
-'Not this time — a small stone, still placed.');
+'+'+entry.points+' points · +'+entry.height+'m · the clouds clear above':
+(entry.timeout?'Time ran out — you stay on this stone, and the clouds remain. Grace for the next question.':
+(entry.skipped||entry.empty)?'No answer given — you stay on this stone, and the clouds remain. Grace for the next question.':
+'Not this time — you stay on this stone, and the clouds remain. The Word still builds you up.');
 $('rarityLine').textContent=entry.correct?
 'RARITY: '+TIER_LABEL[entry.tier]+' · LAMP LIGHT +'+entry.tier:'EXAMPLES: '+exampleAnswers(q);
 $('explain').textContent=q.explanation;$('explainRef').textContent=q.reference;
-$('advanceBtn').textContent=session.index>=STEPS-1?'SEE THE SUMMIT ▲':'ADVANCE ▲';
+$('advanceBtn').textContent=session.index>=STEPS-1?'SEE THE SUMMIT ▲':
+entry.correct?'ADVANCE ▲':'NEXT QUESTION ▸';
 renderFollowup(q);drawTraveler($('shepherd'),null,{pose:entry.correct?'celebrate':'idle'})}
 function renderFollowup(q){const host=$('followupHost');host.innerHTML='';
 const f=QUESTION_FOLLOW_UPS[q.id];if(!f)return;
@@ -1506,7 +1518,8 @@ function renderHow(body){$('panelTitle').textContent='HOW TO PLAY';
 ['Seven questions make one ascent, drawn fresh each day.',
 'Read the prompt during the 3-second countdown, then type your answer within 25 seconds.',
 'Familiar answers climb 120m, less familiar 230m, discovery answers 360m. Faster answers earn bonus points.',
-'Typos are forgiven kindly — “Did you mean?” — and ambiguous names ask which one. Wrong answers still place a small stone.',
+'Typos are forgiven kindly — “Did you mean?” — and ambiguous names ask which one. A wrong, skipped, empty, or timed-out answer does not climb: you stay on your stone.',
+'Clouds cover the track above you. Every correct answer lifts them a step, revealing more of the way toward the cross.',
 'After the climb, read the Scripture behind the question, try the study check, then advance.',
 'Lamp light from every answer clears the fog on the Bible Map Key, level by level, toward the cross.']
 .forEach(t=>body.appendChild(el('p','▲ '+t)));
