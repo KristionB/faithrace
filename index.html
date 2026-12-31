@@ -30,7 +30,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 #cross{position:absolute;left:50%;transform:translateX(-50%);filter:drop-shadow(0 0 22px rgba(255,216,110,.95))}
 #shepherd{position:absolute;left:50%;bottom:29%;width:104px;height:130px;transform:translateX(-50%);image-rendering:pixelated;filter:drop-shadow(0 8px 6px #0009);z-index:5;transition:bottom .6s ease,left .6s ease;pointer-events:none}
 body[data-state="home"] #shepherd{bottom:16%;left:16%}
-body[data-state="results"] #shepherd{bottom:58%}
 #streaks{position:absolute;inset:0;opacity:0;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 46px,rgba(255,244,200,.5) 46px 50px,transparent 50px 110px);background-size:3px 220px;background-repeat:repeat-x;background-position:8% 0;mask-image:linear-gradient(90deg,#000 0 18%,transparent 34% 66%,#000 82%)}
 body[data-state="climb"] #streaks{opacity:.85;animation:streak .5s linear infinite}
 @keyframes streak{from{background-position-y:0}to{background-position-y:220px}}
@@ -171,7 +170,6 @@ body{font-size:24px}
 #shepherd{width:clamp(150px,15vw,224px);height:auto;bottom:27%}
 body[data-state="home"] #shepherd{left:max(66px,7%);bottom:3%;width:clamp(108px,12vw,176px);z-index:12}
 body[data-state="home"] .stone{opacity:.22}
-body[data-state="results"] #shepherd{bottom:56%}
 #fogTop{height:38%}
 #frame{box-shadow:inset 0 0 170px rgba(0,0,0,.62),inset 0 0 0 5px rgba(61,40,18,.8)}
 /* HUD grows with the frame */
@@ -1141,9 +1139,14 @@ s.style.bottom=(h*ppm)+'px';stones.appendChild(s)});
 $('cross').style.bottom=((stoneHeights()[7]+330)*ppm)+'px';
 const rs=$('rulerScale');rs.innerHTML='';
 for(let m=0;m<=2800;m+=200){const s=el('span',m+'m');s.dataset.m=m;rs.appendChild(s)}}
+/* Stones mark correct answers only: a wrong, skipped, empty, or timed-out
+answer adds no stone and shifts nothing — the track ahead, the cross, and
+the clouds stay exactly where they were until a correct answer climbs. */
+function correctCount(){return session?session.entries.filter(e=>e&&e.correct).length:0}
 function stoneHeights(){const hs=[0];let h=0;
-for(let i=0;i<STEPS;i++){const e=session&&session.entries[i];
-h+=e?e.height:TIER_HEIGHT[2];hs.push(h)}return hs}
+const earned=session?session.entries.filter(e=>e&&e.correct):[];
+earned.forEach(e=>{h+=e.height;hs.push(h)});
+while(hs.length<=STEPS){h+=TIER_HEIGHT[2];hs.push(h)}return hs}
 function applyCam(m){camM=m;
 $('world').style.transform='translateY('+(m*ppm)+'px)';
 $('farMtn').style.transform='translateY('+(m*ppm*.16)+'px)';
@@ -1155,9 +1158,9 @@ document.querySelectorAll('#rulerScale span').forEach(s=>{
 s.style.top=(markerY-(Number(s.dataset.m)-m)*ppm)+'px'});
 paintStones()}
 function paintStones(){if(!session)return;
+const standing=correctCount();
 for(let i=0;i<=STEPS;i++){const s=$('stone'+i);if(!s)continue;
-const done=i===0||!!session.entries[i-1];
-s.className='stone'+(done?(i===session.index?' now':' lit'):'')}}
+s.className='stone'+(i<standing?' lit':i===standing?' now':'')}}
 function setHud(h,s){$('heightVal').textContent=Math.round(h)+'m';$('scoreVal').textContent=Math.round(s)}
 /* ===== state machine ===== */
 let timerId=null,timeLeft=25,timerPaused=false,countId=null,climbAnim=null,pendingMatch=null;
@@ -1222,7 +1225,7 @@ keep.onclick=()=>{p.classList.add('hidden');$('ans').focus()};
 row.appendChild(keep);p.appendChild(row);p.classList.remove('hidden')}
 function resolve(r){if(state!=='prompt'&&state!=='countdown')return;
 clearInterval(timerId);clearInterval(countId);
-const tier=r.tier||0;
+const tier=r.tier||0,beforeH=session.height,beforeS=session.score;
 const points=tier?TIER_POINTS[tier]+Math.round(Math.max(0,timeLeft)*4):0;
 const entry={answer:r.answer||'',normalized:normalizeAnswer(r.answer||''),
 tier,correct:tier>0,skipped:!!r.skipped,empty:!!r.empty,timeout:!!r.timeout,
@@ -1231,10 +1234,12 @@ session.entries[session.index]=entry;
 Object.assign(session,scoreEntries(session.entries));persistDaily();
 creditMapLight(tier);
 $('answerText').textContent=r.timeout?'TIME':(r.skipped||r.empty)?'—':r.answer;
-buildWorld();beep(tier?660+tier*110:220,.16);
-if(tier>0){setState('climb');
+beep(tier?660+tier*110:220,.16);
+if(tier>0){buildWorld();setState('climb');
 climbTo(session.height,session.score,()=>showFeedback(entry))}
-else{applyCam(session.height);setHud(session.height,session.score);
+else{/* No climb, no rebuild: shepherd, stone, camera, and clouds stay put. */
+$('shepherd').style.transform='translateX(-50%)';
+applyCam(beforeH);setHud(beforeH,beforeS);
 showFeedback(entry)}}
 function climbTo(targetH,targetS,done){const fromH=camM,fromS=Number($('scoreVal').textContent)||0;
 const dur=reduced?250:2300;let start=null,finished=false;
@@ -1285,7 +1290,7 @@ else{session.index++;persistDaily();buildWorld();beginQuestion()}};
 function showResults(){closeModals();setState('results');
 Object.assign(session,scoreEntries(session.entries));
 buildWorld();applyCam(session.height);setHud(session.height,session.score);
-drawTraveler($('shepherd'),null,{pose:'celebrate'});
+drawTraveler($('shepherd'),null,{pose:session.correct?'celebrate':'idle'});
 $('resultsTitle').textContent=session.mode==='daily'?'TODAY’S ASCENT IS COMPLETE':'PRACTICE ASCENT COMPLETE';
 const tiles=$('resultTiles');tiles.innerHTML='';
 session.entries.forEach((e,i)=>{const t=el('div',e&&e.correct?'✞':'·','tile t'+(e?e.tier:0));
