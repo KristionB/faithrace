@@ -320,6 +320,25 @@ body[data-state="home"] .stone{opacity:.18}
 #homeCol .btn{padding:6px 12px;margin:4px 0;font-size:18px}
 #homeCol .btn.gold{padding:9px 8px;margin-top:9px}
 }
+/* ===== home hero guard (last word in the cascade) =====
+   The wide-screen rules above stretch game slots to fill the frame,
+   but the home column must never follow them: it stays a narrow,
+   centered column with open scene on both flanks, so the shepherd
+   (left) and the cross (right) stand fully visible, clear of it. */
+@media(min-width:701px){
+body[data-state="home"] #home{align-items:center}
+body[data-state="home"] #homeCol{width:min(600px,48vw);max-width:600px;margin-left:auto;margin-right:auto;flex:none}
+body[data-state="home"] #homeCol>*{max-width:600px}
+body[data-state="home"] #homeCol .btn{width:100%}
+body[data-state="home"] #shepherd{left:clamp(36px,calc(50vw - 430px),180px);bottom:6%;width:96px;height:120px;transform:none;z-index:12}
+body[data-state="home"] #homePlatform{left:calc(clamp(36px,calc(50vw - 430px),180px) - 18px);bottom:calc(6% - 14px);width:132px;height:24px}
+body[data-state="home"] #homeCross{right:clamp(96px,9vw,130px);bottom:29%}
+}
+@media(min-width:1200px){
+body[data-state="home"] #shepherd{left:clamp(48px,calc(50vw - 620px),260px);width:192px;height:240px}
+body[data-state="home"] #homePlatform{left:calc(clamp(48px,calc(50vw - 620px),260px) - 28px);bottom:calc(6% - 20px);width:248px;height:32px}
+body[data-state="home"] #homeCross{right:clamp(110px,calc(50vw - 650px),300px)}
+}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head>
 <body data-state="home">
