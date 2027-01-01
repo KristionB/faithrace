@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>FaithRace</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
@@ -522,7 +524,7 @@ body:not([data-state="home"]) #homePlatform{opacity:1;visibility:visible;
 <div id="dock" class="hidden">
 <div id="matchPanel" class="scroll hidden"></div>
 <form id="dockInner">
-<input id="ans" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Type your answer…" aria-label="Your answer">
+<input id="ans" type="text" maxlength="120" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="Type your answer…" aria-label="Your answer">
 <button id="skipBtn" type="button">SKIP</button>
 <button id="submitBtn" type="submit" aria-label="Submit answer">▲</button>
 </form>
@@ -571,6 +573,7 @@ return memoryStore.has(k)?memoryStore.get(k):null},
 set(k,v){memoryStore.set(k,v);try{localStorage.setItem(k,v);return true}catch(e){return false}},
 remove(k){memoryStore.delete(k);try{localStorage.removeItem(k)}catch(e){}}};
 function readJSON(k){const raw=store.get(k);if(raw===null)return{missing:true,value:null,raw};
+if(typeof raw!=='string'||raw.length>65536)return{invalid:true,value:null,raw};
 try{return{value:JSON.parse(raw),raw}}catch(e){return{invalid:true,value:null,raw}}}
 function quarantine(k,raw){if(raw!=null)store.set(k+':quarantine',String(raw))}
 function allKeys(){const s=new Set(memoryStore.keys());
@@ -583,16 +586,16 @@ clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),4200)}
 function el(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
 const LEVEL_THRESHOLDS=[0,20,45,75,110,150,195,245],STUDY_DAY_LIGHT=5,MAP_LIGHT_KEY='faithrace:mapLight';
 function loadStudyDays(){const p=readJSON('faithrace:days');
-return Array.isArray(p.value)?p.value.filter(isDateKey):[]}
+return Array.isArray(p.value)?[...new Set(p.value.filter(isDateKey))].slice(0,3660):[]}
 function levelIndexFor(total){let i=0;LEVEL_THRESHOLDS.forEach((t,j)=>{if(total>=t)i=j});return i}
 function loadMapLight(){const p=readJSON(MAP_LIGHT_KEY);
-if(p.value&&Number.isFinite(p.value.total)&&p.value.total>=0)return Math.floor(p.value.total);
+if(p.value&&Number.isFinite(p.value.total)&&p.value.total>=0)return Math.min(100000,Math.floor(p.value.total));
 let total=loadStudyDays().length*STUDY_DAY_LIGHT;
 allKeys().forEach(k=>{const m=k.match(/^faithrace:daily:(\d{4}-\d{2}-\d{2})$/);
 if(m){const s=loadDaily(m[1]);if(s)total+=s.light}});
 store.set(MAP_LIGHT_KEY,JSON.stringify({version:1,total,migrated:true}));return total}
 function creditMapLight(amount){if(!amount||amount<=0)return loadMapLight();
-const after=loadMapLight()+amount;
+const after=Math.min(100000,loadMapLight()+amount);
 store.set(MAP_LIGHT_KEY,JSON.stringify({version:1,total:after}));return after}
 const QUESTION_BANK=[
 /* ---- Old Testament ---- */
@@ -907,7 +910,7 @@ playerLevel())}
 const LEGACY_QUESTION_IDS=['acts6-seven','apostles','pentateuch','prophets',
 'paul-cities','seven-churches','fruit-of-spirit'];
 
-function normalizeAnswer(value){let s=String(value??'').normalize('NFKD')
+function normalizeAnswer(value){let s=String(value??'').slice(0,240).normalize('NFKD')
 .replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’‘`]/g,"'")
 .replace(/&/g,' and ').replace(/[-‐‑‒–—_]+/g,' ')
 .replace(/[^a-z0-9\s']/g,' ').replace(/'s(?=\s|$)/g,'').replace(/'/g,'')
@@ -1430,7 +1433,7 @@ if(timeLeft<=0){setTimer(0);clearInterval(timerId);
 resolve({answer:'',tier:0,skipped:true,timeout:true});return}
 setTimer(timeLeft)}last=now},100)}
 function submitAnswer(){if(state!=='prompt')return;
-const raw=$('ans').value.trim();if(!raw){resolve({answer:'',tier:0,empty:true});return}
+const raw=$('ans').value.trim().slice(0,120);if(!raw){resolve({answer:'',tier:0,empty:true});return}
 const normalized=normalizeAnswer(raw);
 const m=matchAnswer(currentQ(),normalized);
 if(m.kind==='exact'){resolve({answer:raw,tier:m.tier});return}
@@ -1452,13 +1455,13 @@ function resolve(r){if(state!=='prompt'&&state!=='countdown')return;
 clearInterval(timerId);clearInterval(countId);
 const tier=r.tier||0,beforeH=session.height,beforeS=session.score;
 const points=tier?TIER_POINTS[tier]+Math.round(Math.max(0,timeLeft)*4):0;
-const entry={answer:r.answer||'',normalized:normalizeAnswer(r.answer||''),
+const entry={answer:String(r.answer||'').slice(0,120),normalized:normalizeAnswer(r.answer||''),
 tier,correct:tier>0,skipped:!!r.skipped,empty:!!r.empty,timeout:!!r.timeout,
 height:TIER_HEIGHT[tier],points};
 session.entries[session.index]=entry;
 Object.assign(session,scoreEntries(session.entries));persistDaily();
 creditMapLight(tier);
-$('answerText').textContent=r.timeout?'TIME':(r.skipped||r.empty)?'—':r.answer;
+$('answerText').textContent=r.timeout?'TIME':(r.skipped||r.empty)?'—':entry.answer;
 beep(tier?660+tier*110:220,.16);
 if(tier>0){buildWorld();setState('climb');
 climbTo(session.height,session.score,()=>showFeedback(entry))}
@@ -1639,7 +1642,7 @@ body.append(el('h3','CONNECT · '+study.connectRef),el('p',study.connect),
 el('h3','APPLY'),el('p',study.apply),el('h3','OPEN YOUR BIBLE'),el('p',study.openBible));
 body.appendChild(el('h3','JOURNAL — ONE LINE TO REMEMBER'));
 const ta=el('textarea');ta.maxLength=240;ta.rows=3;
-ta.value=store.get('faithrace:journal:'+today)||'';body.appendChild(ta);
+ta.value=String(store.get('faithrace:journal:'+today)||'').slice(0,240);body.appendChild(ta);
 panelBtn(body,'SAVE & COMPLETE STUDY',()=>{
 if(study.id!==assigned.id){toast('This guide is for reading. Today’s assigned study records the day.');return}
 const text=ta.value.trim().slice(0,240);
