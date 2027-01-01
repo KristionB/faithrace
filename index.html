@@ -425,6 +425,45 @@ body[data-state="home"] #stones,body[data-state="home"] #zones,body[data-state="
 }
 @media(min-width:701px) and (max-width:1100px) and (min-aspect-ratio:1/1){#calvary{right:-24vw}}
 @media(min-width:1101px){#homeCross{display:none}}
+/* ===== zoomed-out framing (wide screens) =====
+   The camera pulls back like the reference: the shepherd is a small
+   figure in an open scene instead of filling the center, and the
+   Calvary art is anchored by its middle cross (47.4% across the
+   square art; the three crosses span 38.9%-55.7%) so all three stand
+   in the right flank, clear of the center column and the ruler, at
+   any desktop aspect ratio. Sprite stays an integer size: 96x120. */
+@media(min-width:701px){
+#calvary{--calW:min(1180px,max(80vh,54vw));width:var(--calW);
+  left:calc(min(calc(87vw - 30px),calc(50vw + 620px)) - var(--calW)*.474);
+  right:auto;top:auto;bottom:-7vh;
+  /* wider left fade: the art's rocky cliff melts into the extension
+     hills instead of standing as a hard pillar beside the column */
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 32%),linear-gradient(180deg,transparent 0,#000 13%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent 0,#000 32%),linear-gradient(180deg,transparent 0,#000 13%);
+  mask-composite:intersect}
+/* the art's three crosses are the crosses now, at every wide width */
+#homeCross{display:none!important}
+/* home: small shepherd in the left flank, crosses in the right */
+body[data-state="home"] #shepherd{left:clamp(48px,9vw,220px);bottom:6%;width:96px;height:120px;transform:none!important;z-index:12}
+body[data-state="home"] #homePlatform{left:calc(clamp(48px,9vw,220px) - 18px);bottom:calc(6% - 14px);width:132px;height:24px}
+/* gameplay: shepherd small and left-of-center on his platform,
+   prompt and dock narrowed to the center, scene open around them */
+#shepherd{left:clamp(120px,16vw,300px);bottom:21%;width:96px;height:120px;z-index:8}
+body:not([data-state="home"]) #homePlatform{opacity:1;visibility:visible;
+  left:calc(clamp(120px,16vw,300px) - 66px);bottom:calc(21% - 14px);width:132px;height:24px;z-index:7}
+#promptCard{top:clamp(150px,15dvh,190px);width:min(680px,52vw)}
+#qText{font-size:clamp(30px,2.6vw,40px)}
+#dock{width:min(780px,58vw)}
+#answerPlaque{top:clamp(150px,15dvh,190px);width:min(640px,50vw)}
+#feedbackCard{top:clamp(140px,14dvh,180px);width:min(780px,58vw)}
+#advanceDock{width:min(560px,44vw)}
+/* track furniture shrinks with the camera */
+.stone{width:96px;height:34px;border-width:4px}
+#trail{width:52px}
+#cross{width:74px;height:118px}
+.zone{font-size:20px}
+}
 @media(prefers-reduced-motion:reduce){
 *{transition-duration:.01ms!important}
 .cloud,#streaks,#tapSkip{animation:none!important}
