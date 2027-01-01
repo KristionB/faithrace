@@ -464,6 +464,15 @@ body:not([data-state="home"]) #homePlatform{opacity:1;visibility:visible;
 #cross{width:74px;height:118px}
 .zone{font-size:20px}
 }
+/* ===== clean middle (Kristion's call) =====
+   No dashed trail line up the center, no dashed zone lines, and no
+   transparent ghost steps ahead: a stone only appears once it is
+   earned (lit) or stood upon (now), solid. The shepherd's platform,
+   the crosses in the art, and the drifting clouds are untouched. */
+#trail{display:none!important}
+.zone{border-top:none}
+.stone{opacity:0;visibility:hidden}
+.stone.lit,.stone.now{opacity:1;visibility:visible}
 @media(prefers-reduced-motion:reduce){
 *{transition-duration:.01ms!important}
 .cloud,#streaks,#tapSkip{animation:none!important}
